@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko" class="a">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ShinDI | Shin Dong In</title>
+  <link rel="stylesheet" href="style.css" />
+  <meta
+    name="description"
+    content="Shin Dong In, ShinDI. 세상에 있었으면 하는 것들을 만듭니다."
+  />
+  <body>
+    <main id="home">
+      <canvas aria-hidden="true"></canvas>
+      <header>
+        <a href="#home" class="brand"
+          ><span class="mark" aria-hidden="true"></span>Shin Dong In</a
+        >
+        <nav id="links">
+          <a href="#Apps">Apps</a><a href="#Web">Web</a
+          ><a href="#cross">Games</a
+          ><a class="mobileContact" href="https://t.me/shindongin83">Contact</a>
+        </nav>
+        <a class="contact" href="https://t.me/shindongin83"
+          >Contact <i data-lucide="arrow-up-right"></i
+        ></a>
+        <button
+          id="menu"
+          aria-label="메뉴"
+          aria-controls="links"
+          aria-expanded="false"
+          title="메뉴"
+        >
+          <i data-lucide="menu"></i>
+        </button>
+      </header>
+      <div class="intro">
+        <h1 aria-label="Shin Dong In, ShinDI">Shin<span class="di">DI</span></h1>
+        <p>I make things I want to exist.</p>
+        <p class="kr">세상에 있었으면 하는 것들을 만듭니다.</p>
+      </div>
+      <div class="foot">
+        <span>SEOUL, KR &nbsp; <time></time></span
+        ><a href="#Apps" aria-label="앱 보기"
+          ><i data-lucide="arrow-down"></i></a
+        ><span>© 2027 ShinDI</span>
+      </div>
+    </main>
+    <div id="Work">
+      <section class="index" id="Apps"></section>
+      <section class="index" id="Web"></section>
+    </div>
+    <section id="cross">
+      <div id="stage">
+        <div class="desk">
+          <div class="room" aria-hidden="true">
+            <img alt="" src="media/studio.png" />
+            <img class="monitor" alt="" src="media/wreck-v4-still.jpg" />
+            <img class="writer" alt="" src="media/studio.png" /><img
+              class="hands"
+              alt=""
+              src="media/studio.png"
+            /><img class="lamp" alt="" src="media/studio.png" />
+          </div>
+          <div class="topline">
+            <img alt="ShinDI" src="media/avatar.png" /><span>03 / GAMES</span>
+          </div>
+          <div class="dcopy">
+            <h2>Shin<span>DI</span><br />Lab</h2>
+            <a href="#Lab"
+              >Games &nbsp; <span id="game-count"></span>
+              <i data-lucide="arrow-down" width="16" height="16"></i
+            ></a>
+          </div>
+          <div class="bottomline">
+            <span><i></i>Shin Dong In</span><span>SEOUL / 2027</span>
+          </div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+    </section>
+    <section class="index" id="Lab"></section>
+    <footer>
+      <canvas aria-hidden="true"></canvas
+      ><a href="https://t.me/shindongin83"
+        >Contact <i data-lucide="arrow-up-right"></i
+      ></a>
+      <a href="#home">ShinDI <i data-lucide="arrow-up"></i></a>
+    </footer>
+    <dialog aria-labelledby="project">
+      <button id="close" title="닫기" aria-label="닫기" autofocus>
+        <i data-lucide="x"></i>
+      </button>
+      <div id="detail"></div>
+    </dialog>
+    <div id="Rail"></div>
+    <script src="media/icons.js"></script>
+    <script src="motion.js"></script>
+  </body>
+</html>

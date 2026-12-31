@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node -e \"const {cpSync}=require('node:fs'); cpSync('2027','dist',{recursive:true}); cpSync('admin','dist/admin',{recursive:true})\"",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/supabase-keepalive.js": { "maxDuration": 60 }
+  },
+  "crons": [
+    { "path": "/api/supabase-keepalive", "schedule": "0 0 * * *" }
+  ]
+}
