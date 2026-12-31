@@ -473,18 +473,22 @@ let glyph,
   small,
   step,
   dirty = true,
-  old = -100,
+  lastDraw = 0,
   frameId;
 let pointer = null;
 const plates = [...document.querySelectorAll(".index .row")];
 function revealChapters(vh, t) {
+  // 기존 30fps 기준의 포인터 반응 속도를 주사율과 무관하게 유지합니다.
+  const follow = 1 - .88 ** (Math.min(100, t-lastDraw)*.03);
+  let visible = false;
   chapters.forEach(state => {
     const { scene, title, panes, ctx } = state;
     const idx = scene.classList.contains("web");
     const box = scene.getBoundingClientRect();
     if (box.top >= vh || box.bottom <= 0) return;
-    state.x += (state.tx-state.x)*.12;
-    state.y += (state.ty-state.y)*.12;
+    visible = true;
+    state.x += (state.tx-state.x)*follow;
+    state.y += (state.ty-state.y)*follow;
     const { x, y } = state;
     const progress = smooth(vh * .72, 0, box.top);
     const travel = smooth(0, box.height - vh, -box.top);
@@ -512,6 +516,7 @@ function revealChapters(vh, t) {
         : `translate(${side*spread*82}%,${(1-k)*85+Math.abs(side)*spread*11}%) rotate(${side*spread*13+(1-k)*-65}deg) rotateY(${(1-k)*142}deg) scale(${.48+k*.52})`);
     });
   });
+  return visible;
 }
 const tau = 2 * Math.PI;
 function orbits(ctx, height, time, depth) {
@@ -587,12 +592,10 @@ function build() {
   h = home.clientHeight;
   H = stage.clientHeight;
   for (const ctx of [...layers, ...chapters.map(s => s.ctx)]) {
-    let scale = Math.min(1.6, devicePixelRatio);
-    if (ctx === layers[2]) {
-      // Contact만 그리기 해상도를 제한하고 입자 좌표와 고리 크기는 유지합니다.
-      const area = Math.max(1, w * ctx.canvas.clientHeight);
-      scale = Math.min(scale, area > 1500000 ? 1 : 1.6, Math.sqrt(2000000 / area));
-    }
+    // 모든 장면에서 논리 좌표와 입자 수는 유지하고 내부 픽셀 수만 제한합니다.
+    const area = Math.max(1, w * ctx.canvas.clientHeight);
+    const budget = ctx === chapters[0].ctx ? 900000 : 2000000;
+    const scale = Math.min(devicePixelRatio, area > 1500000 ? 1 : 1.6, Math.sqrt(budget / area));
     ctx.canvas.width = w * scale;
     ctx.canvas.height = ctx.canvas.clientHeight * scale;
     ctx.scale(scale, scale);
@@ -647,7 +650,11 @@ function build() {
     const j = Math.floor(rnd() * (i + 1));
     [targets[i], targets[j]] = [targets[j], targets[i]];
   }
-  pts.forEach((point, i) => point.push(...targets[i]));
+  pts.forEach((point, i) => {
+    const d = point[3];
+    point.push(...targets[i], (0.64 + d ** 6 * 1.95) * (small ? .79 : 1),
+      (0.58 + d ** 4 * 1.86) * (small ? .71 : 1));
+  });
   stars = pts.map(([a,b,c,d,e,f]) => ({
     a,b,e, base: .84+(c+d+e-1.5)*(.08+.24*f**4),
     radius: .6+1.45*d**5, bright: d>.989,
@@ -786,7 +793,14 @@ function wave(ctx, height, t, p, portal, opening = null) {
   const mouseY = hovering ? pointer.y - bounds.top : 0;
   const elapsed = opening === null ? null : opening - releaseAt;
   const drift = phase * 0.65;
-  for (const [a, b, c, d, e, f, sign, shade, gx, gy, color] of pts) {
+  const portalSpread = portal ? smooth(0, .66, p) : 0;
+  const skyFade = 1 - smooth(.12, .76, p);
+  if (portal ? portalSpread === 1 : skyFade === 0) return;
+  const bend = Math.sin(drift)*.23;
+  const pullFade = 1 - smooth(.01, .27, p);
+  const turnFade = 1 - smooth(.04, .26, p);
+  const thinning = .76 * smooth(0, 700, elapsed);
+  for (const [a, b, c, d, e, f, sign, shade, gx, gy, color, skyRadius, portalRadius] of pts) {
     let flash = 0;
     let useLetterColor = false;
     let x = a * w,
@@ -811,9 +825,10 @@ function wave(ctx, height, t, p, portal, opening = null) {
     let opacity = (cloud ? 0.32 : 0.28 + 0.71 * e) * clamp((0.41 - side) * 5.6);
     if (small && y > height * 0.5 && y < height * 0.68)
       opacity *= clamp(1 - side * 8);
-    let radius = (0.58 + d ** 4 * 1.86) * (small ? 0.71 : 1);
+    let radius = portalRadius;
     if (sky) {
       const distance = a + 0.067 * Math.sin(drift * (0.7 + d) + e * 6.28);
+      if (opening === null && distance <= (small ? .36 : .23)) continue;
       const angle = distance * 5.4 - drift + b * 0.55;
       const ripple = Math.sin(angle * 1.7 + drift * 0.5);
       const spread = (c + e + f - 1.5) * (0.024 + b ** 3 * 0.24);
@@ -824,7 +839,7 @@ function wave(ctx, height, t, p, portal, opening = null) {
         (0.46 -
           sign *
             ((small ? 0.2 : 0.18) *
-              Math.sin(distance * 3.45 - 0.35 + 0.23 * Math.sin(drift)) +
+              Math.sin(distance * 3.45 - 0.35 + bend) +
               0.052 * Math.sin(angle) +
               0.024 * ripple +
               spread +
@@ -838,10 +853,10 @@ function wave(ctx, height, t, p, portal, opening = null) {
       if (small && y > height * 0.5)
         opacity *=
           1 - smooth(0.5, 0.57, y / height) * (1 - smooth(0.7, 0.86, distance));
-      radius = (0.64 + d ** 6 * 1.95) * (small ? 0.79 : 1);
+      radius = skyRadius;
     }
     if (portal) {
-      const spread = smooth(0, 0.66, p);
+      const spread = portalSpread;
       x += (a - 0.5) * w * spread * 0.85;
       y += (b - 0.5) * height * spread * 0.84 + 16 * Math.sin(phase + e * 8);
       opacity *= 1 - spread;
@@ -855,16 +870,16 @@ function wave(ctx, height, t, p, portal, opening = null) {
         if (d > 0.943 && elapsed > 0) {
           const peak = 0.14 + 0.67 * e;
           const pulse = 1 - smooth(0, 0.135, Math.abs(scatter - peak));
-          flash = pulse * (1 - smooth(0.01, 0.27, p));
+          flash = pulse * pullFade;
         }
-        pull = gather * (1 - scatter) * (1 - smooth(0.01, 0.27, p));
+        pull = gather * (1 - scatter) * pullFade;
         useLetterColor = pull > 0.08 + 0.54 * a;
         const arc = Math.sin(scatter * Math.PI);
-        const turn = (x < w / 2 ? 1 : -1) * arc * (1 - smooth(0.04, 0.26, p));
+        const turn = (x < w / 2 ? 1 : -1) * arc * turnFade;
         y += turn * height * (0.18 + 0.1 * Math.sin(b * 5 + scatter * 4));
         x += turn * w * (b - 0.5) * 0.1;
         density -=
-          0.76 * smooth(0, 700, elapsed) * (1 - smooth(0.04, 0.6, scatter));
+          thinning * (1 - smooth(0.04, 0.6, scatter));
         density *= 1 - 0.16 * pull * (0.5 + 0.5 * Math.sin(phase * 6 + e * 19));
       }
       x += (gx - x) * pull;
@@ -872,20 +887,20 @@ function wave(ctx, height, t, p, portal, opening = null) {
       opacity =
         (opacity + (0.96 - opacity) * pull) *
         density *
-        (1 - smooth(0.12, 0.76, p));
+        skyFade;
       radius += (small ? 0.45 : 1.1) * pull * density;
-      if (ctx === layers[2]) {
-        opacity *= 0.75;
-        y += Math.sin(a * 8 + t * 0.001) * height * 0.05;
-      }
       if (hovering) {
-        const dist = Math.hypot(x - mouseX, y - mouseY),
-          push = clamp(1 - dist / 145) ** 2 * (1 - pull);
-        x += (x - mouseX) * push * 2;
-        y += (y - mouseY) * push * 2;
+        const dx = x - mouseX, dy = y - mouseY;
+        const squared = dx*dx + dy*dy;
+        if (squared < 145*145) {
+          const push = (1 - Math.sqrt(squared)/145) ** 2 * (1 - pull);
+          x += dx * push * 2;
+          y += dy * push * 2;
+        }
       }
     }
     if (opacity < 0.02 && flash < 0.02) continue;
+    if (x < -16 || x > w+16 || y < -16 || y > height+16) continue;
     ctx.fillStyle = portal && p > 0.5 && e > 0.5 ? "#ffa644" : shade;
     if (useLetterColor || flash > 0.02) ctx.fillStyle = color;
     ctx.globalAlpha = opacity;
@@ -959,24 +974,19 @@ function draw(t) {
   )
     openingStart = null;
   const opening = openingStart === null ? null : t - openingStart;
-  const chapterVisible = chapters.some(({scene}) => {
-    const r=scene.getBoundingClientRect();
-    return r.top<vh && r.bottom>0;
-  });
-  const active = end.top < vh || y < h || chapterVisible || (box.top < vh && box.bottom > 0);
+  const chapterVisible = revealChapters(vh, t);
+  const gameVisible = box.top < vh && box.bottom > 0;
+  const active = end.top < vh || y < h || chapterVisible || gameVisible;
   if (end.top < vh) finale(t, end);
-  if (dirty || (active && t - old >= 32)) {
-    if (chapterVisible) revealChapters(vh, t);
-    if (y < h) {
-      wave(layers[0], h, t, u, false, opening);
-      drawBursts(layers[0], t, homeBursts);
-      const reveal = opening === null ? 1 : smooth(0, 990, opening - releaseAt);
-      intro.style.opacity =
-        Math.max(reveal, smooth(0.01, 0.27, u)) * (1 - smooth(0.12, 0.64, u));
-    }
-    if (box.top < vh && box.bottom > 0) transition(t, p);
-    old = t;
+  if (y < h) {
+    wave(layers[0], h, t, u, false, opening);
+    drawBursts(layers[0], t, homeBursts);
+    const reveal = opening === null ? 1 : smooth(0, 990, opening - releaseAt);
+    intro.style.opacity =
+      Math.max(reveal, smooth(0.01, 0.27, u)) * (1 - smooth(0.12, 0.64, u));
   }
+  if (gameVisible) transition(t, p);
+  lastDraw = t;
   if (dirty) {
     intro.style.transform =
       "translateY(" + (y * 0.22 - 10) + "px) scale(" + (1 - u * 0.26) + ")";
@@ -989,6 +999,7 @@ function draw(t) {
       const isArchive = el.closest(".archive");
       const enter = smooth(vh + 10, vh * 0.78, rects[i]);
       const dy = (1 - enter) * (isArchive ? 40 : 16);
+      if (el.offsetShift === dy && el.style.opacity) return;
       el.offsetShift = dy;
       el.style.transform = "translateY(" + dy + "px)";
       el.style.opacity = 0.12 + 0.88 * enter;
@@ -1024,7 +1035,14 @@ for (const section of [home, footer]) {
   };
 }
 window.addEventListener("scroll", queue, { passive: true });
-window.addEventListener("resize", setup);
+let resizeFrame;
+window.addEventListener("resize", () => {
+  if (resizeFrame) return;
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0;
+    setup();
+  });
+});
 reduced.onchange = () => location.reload();
 Promise.allSettled([document.fonts.ready, document.fonts.load("16px P")]).then(
   () => {
