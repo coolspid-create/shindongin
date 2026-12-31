@@ -587,7 +587,12 @@ function build() {
   h = home.clientHeight;
   H = stage.clientHeight;
   for (const ctx of [...layers, ...chapters.map(s => s.ctx)]) {
-    const scale = Math.min(1.6, devicePixelRatio);
+    let scale = Math.min(1.6, devicePixelRatio);
+    if (ctx === layers[2]) {
+      // Contact만 그리기 해상도를 제한하고 입자 좌표와 고리 크기는 유지합니다.
+      const area = Math.max(1, w * ctx.canvas.clientHeight);
+      scale = Math.min(scale, area > 1500000 ? 1 : 1.6, Math.sqrt(2000000 / area));
+    }
     ctx.canvas.width = w * scale;
     ctx.canvas.height = ctx.canvas.clientHeight * scale;
     ctx.scale(scale, scale);
@@ -695,7 +700,7 @@ const ring = Array.from({length: 120}, (_, i) => {
 function finale(t, box) {
   const ctx = layers[2], height = box.height;
   const k = reduced.matches ? 1 : smooth(innerHeight * .86, 0, box.top);
-  const phase = t * .00027;
+  const phase = t * .00027 * 1.2;
   const mobile = w <= 600 && height > w;
   ctx.clearRect(0, 0, w, height);
   ctx.save();
