@@ -664,8 +664,13 @@ function sparkle(ctx, x, y, r) {
   ctx.closePath();
   ctx.fill();
 }
-const bursts = [];
-function burst(x, y) {
+const homeBursts = [], contactBursts = [];
+home.addEventListener("pointerdown", e => {
+  if (e.button !== 0 || e.target.closest("a, button")) return;
+  const box = layers[0].canvas.getBoundingClientRect();
+  burst(e.clientX - box.left, e.clientY - box.top, homeBursts);
+});
+function burst(x, y, bursts = contactBursts) {
   if (reduced.matches) return;
   bursts.push({x, y, start: performance.now()});
   if (bursts.length > 5) bursts.shift();
@@ -746,6 +751,10 @@ function finale(t, box) {
       ctx.fill();
     }
   }
+  drawBursts(ctx, t, contactBursts);
+  if (lastEnter !== k) footer.style.setProperty("--enter",lastEnter=k);
+}
+function drawBursts(ctx, t, bursts) {
   while (bursts.length && t-bursts[0].start>1250) bursts.shift();
   for (const {x,y,start} of bursts) {
     const age=clamp((t-start)/1250);
@@ -753,13 +762,14 @@ function finale(t, box) {
       const [a,b,c,d] = pts[i];
       const angle=tau*a+age*.38;
       const r=(20+b*210)*(1-(1-age)**4);
-      ctx.fillStyle=c>.66?"#ffbd88":c>.3?"#62b6ff":"#fff";
+      ctx.fillStyle = bursts === homeBursts
+        ? (c>.66 ? "#121725" : c>.3 ? "#144bff" : "#72acff")
+        : (c>.66 ? "#ffbd88" : c>.3 ? "#62b6ff" : "#fff");
       ctx.globalAlpha=(1-age)**2;
       sparkle(ctx,x+Math.cos(angle)*r,y+Math.sin(angle)*r+age*age*40,1+d**3*7);
     }
   }
   ctx.globalAlpha=1;
-  if (lastEnter !== k) footer.style.setProperty("--enter",lastEnter=k);
 }
 function wave(ctx, height, t, p, portal, opening = null) {
   ctx.clearRect(0, 0, w, height);
@@ -954,6 +964,7 @@ function draw(t) {
     if (chapterVisible) revealChapters(vh, t);
     if (y < h) {
       wave(layers[0], h, t, u, false, opening);
+      drawBursts(layers[0], t, homeBursts);
       const reveal = opening === null ? 1 : smooth(0, 990, opening - releaseAt);
       intro.style.opacity =
         Math.max(reveal, smooth(0.01, 0.27, u)) * (1 - smooth(0.12, 0.64, u));

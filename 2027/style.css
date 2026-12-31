@@ -653,6 +653,16 @@ footer {
 header.open {
   z-index: 20;
 }
+body {
+  caret-color: transparent;
+}
+input, textarea, [contenteditable] {
+  caret-color: auto;
+}
+#home {
+  -webkit-user-select: none;
+  user-select: none;
+}
 #home .intro {
   pointer-events: none;
 }
