@@ -4,18 +4,21 @@ const projects = {
   0: {
     title: "고요정원",
     desc: "집중한 시간이 쌓일수록 나만의 정원이 자랍니다.",
+    story: "집중한 시간을 숫자로만 남기기 아쉬워서 정원을 키우는 타이머를 만들었습니다. 책을 읽거나 일에 몰입한 시간이 쌓이면 정원에 변화가 생깁니다.",
     image: "garden-still.jpg",
     clip: "garden",
   },
   2: {
     title: "그냥쉴게요",
     desc: "음악과 자연음을 골라 잠시 쉬어가는 휴식 앱.",
+    story: "잠깐 쉬는 동안에도 화면에서 눈을 떼기 어려울 때가 있습니다. 그냥쉴게요에서는 음악과 자연음을 고른 뒤 화면을 내려놓고 귀로만 쉴 수 있습니다.",
     image: "rest-still.jpg",
     clip: "rest",
   },
   3: {
     title: "가족일정",
     desc: "온 가족의 일정과 교육비를 한곳에서 관리하는 앱.",
+    story: "아이 학원 시간은 달력에, 교육비는 가계부에 따로 적다 보면 가족끼리 같은 내용을 여러 번 확인하게 됩니다. 가족일정은 온 가족의 일정과 교육비를 한곳에 모아 함께 보는 앱입니다.",
     image: "family-still.jpg",
     clip: "family",
   },
@@ -28,24 +31,28 @@ const projects = {
   6: {
     title: "OTT FAIR",
     desc: "한국어와 영어로 전하는 OTT 뉴스와 리뷰.",
+    story: "여러 OTT를 오가며 볼 작품을 고르는 시간을 줄이려고 만들었습니다. OTT FAIR는 신작 소식과 작품별 리뷰를 한국어와 영어로 전합니다.",
     image: "ott.jpg",
     clip: "ott",
   },
   5: {
     title: "Insight Briefing",
     desc: "하루의 주요 뉴스를 추려 전하는 아침 브리핑.",
+    story: "매일 여러 매체를 돌며 업계 뉴스를 찾는 시간을 줄이고 싶었습니다. 매일 오전 9시, AI가 지난 24시간 동안 나온 5개 산업의 주요 뉴스를 선별해 요약합니다. ‘브리핑 구독하기’에서 관심 업종을 고르면 텔레그램으로도 받아볼 수 있습니다.",
     image: "brief.jpg",
     clip: "brief",
   },
   7: {
     title: "오늘의 공공리포트",
     desc: "매일 만나는 공공 부문 리포트.",
+    story: "기관마다 흩어진 정책 자료를 한곳에서 읽으려고 만들었습니다. 정부·국회·공공 연구기관의 보고서와 보도자료를 주제별로 살펴보고, 지난 발행본도 날짜별로 찾아볼 수 있습니다. 매일 발행되는 리포트는 텔레그램으로도 받아볼 수 있습니다.",
     image: "report.jpg",
     clip: "report",
   },
   8: {
     title: "Now KC",
     desc: "KC 인증 현황을 한눈에 보는 데이터 서비스.",
+    story: "KC 인증 현황을 파악하려고 여러 자료에서 숫자를 옮겨 적는 수고를 줄이고 싶었습니다. Now KC는 제품안전과 태양광 분야의 데이터를 모아 통계로 보여주는 서비스입니다.",
     image: "kc.jpg",
     clip: "kc",
   },
@@ -70,13 +77,16 @@ const projects = {
   13: {
     title: "알쓸여지도",
     desc: "지역별 여행 정보와 혜택을 모은 지도.",
+    story: "여행 계획을 세울 때 주변 혜택까지 미리 챙길 수 있도록 만들었습니다. 알쓸여지도는 가고 싶은 지역의 여행 정보와 혜택을 지도에서 함께 찾아보는 서비스입니다.",
     image: "map-still.jpg",
     clip: "map",
   },
   14: {
     title: "포켓몬 태그스타",
     desc: "태그스타 1탄의 상성 및 능력치 추천 도구.",
+    story: "보스가 나타났을 때 가진 카드 중 어떤 카드가 유리한지 바로 알고 싶었습니다. 태그스타 1탄 73장 중 보유 카드를 등록하고 상대를 지정하면 타입 상성과 능력치를 비교해 추천 순위와 이유를 보여줍니다.",
     image: "pocket.jpg",
+    clip: "tagstar",
   },
   16: {
     title: "Dancing With Zombies",
@@ -92,32 +102,38 @@ const projects = {
   18: {
     title: "동네콕",
     desc: "다시 가고 싶은 곳을 모아두는 장소 다이어리.",
+    story: "마음에 들었던 가게를 다시 찾으려고 사진첩과 대화 기록을 뒤질 필요가 없도록 만들었습니다. 다시 찾고 싶은 장소를 모아두는 나만의 장소 다이어리입니다.",
     image: "5list.jpg",
   },
   19: {
     title: "RunningPass",
     desc: "러너가 직접 달려 본 길을 공유하는 지도.",
+    story: "지도만 보고는 처음 가는 길이 달리기 좋은지 알기 어렵습니다. 러너들이 직접 달려 본 길을 지도에 공유해 다른 사람의 경험을 바탕으로 코스를 고를 수 있게 했습니다.",
     image: "6list.jpg",
   },
   20: {
     title: "사진책갈피",
     desc: "가족사진을 엮어 인쇄용 앨범을 만드는 앱.",
+    story: "휴대폰에 쌓여만 가는 가족사진을 함께 펼쳐 보고 싶었습니다. 사진책갈피는 간직하고 싶은 사진을 골라 인쇄용 앨범으로 엮는 앱입니다.",
     image: "7.png",
   },
   21: {
     title: "청소해요",
     desc: "사진으로 청소할 곳을 진단하고 오염과 재질에 맞는 청소법을 찾는 앱.",
+    story: "같은 얼룩도 바닥에 생겼을 때와 옷에 묻었을 때 청소법이 다릅니다. 어디서부터 찾아볼지 막막할 때 사진으로 오염과 재질을 살펴보고 알맞은 청소법을 찾도록 만들었습니다.",
     image: "clean-still.jpg",
     clip: "clean",
   },
   22: {
     title: "태양광 안전 저널",
     desc: "태양광 정책과 안전 기준을 다루는 저널.",
+    story: "태양광 정책과 안전 기준을 따로 찾아봐야 하는 번거로움을 줄이기 위해 두 주제를 한곳에서 다루는 저널을 만들었습니다.",
     image: "13a.jpg",
   },
   24: {
     title: "AutoShorts",
     desc: "쇼츠 기획부터 영상 제작까지 이어지는 자동화 도구.",
+    story: "짧은 영상 하나에도 기획부터 제작까지 여러 도구가 필요합니다. AutoShorts는 쇼츠 기획에서 영상 제작까지의 작업을 연결해 반복 단계를 자동화하는 도구입니다.",
     image: "15a.jpg",
   },
 };
@@ -210,6 +226,11 @@ const chapters = ["Apps", "Web"].map((name, index) => {
   scene.onpointerleave = scene.onpointercancel = () => { state.tx = state.ty = 0; };
   return state;
 });
+// 첫 전환 전에 표지 디코딩을 시작합니다.
+if (!reduced.matches) {
+  for (const pane of chapters[0].panes)
+    pane.querySelector("img").decode().catch(() => {});
+}
 const appStrip = $("#Apps .rows");
 const appSlides = [...appStrip.children];
 appStrip.id = "app-strip";
@@ -361,7 +382,7 @@ function show(i, direction = 0) {
       <span>${number(position+1)} / ${number(ids.length)}</span></div>
     <article><div class="exhibit">${visual}</div><div class="copy">
       ${status ? `<small>${status}</small>` : ""}<h2 id="project" tabindex="-1">${projects[i].title}</h2>
-      <p>${projects[i].desc}</p>${link}</div></article>
+      <p>${projects[i].story || projects[i].desc}</p>${link}</div></article>
     <div class="pager"><button id="previous" aria-label="이전 작품" title="이전 작품">${ico("arrow-left")}</button>
     <button id="more">다음 작품 <b>${projects[next].title}</b> ${ico("arrow-right")}</button></div>`;
   drawIcons();
@@ -476,6 +497,8 @@ let glyph,
   lastDraw = 0,
   frameId;
 let pointer = null;
+let skyCleared = false;
+let platesAtStart = false;
 const plates = [...document.querySelectorAll(".index .row")];
 function revealChapters(vh, t) {
   // 기존 30fps 기준의 포인터 반응 속도를 주사율과 무관하게 유지합니다.
@@ -495,13 +518,13 @@ function revealChapters(vh, t) {
     const stacked = small && vh > w;
     const exit = smooth(vh, 0, box.bottom);
     const height = ctx.canvas.clientHeight;
-    ctx.clearRect(0, 0, w, height);
     ctx.save();
+    ctx.clearRect(0, 0, w, height);
     ctx.translate(w*(.5+x*.09),height*(.57+y*.08));
     const time = t/1000;
     const depth = progress*.65 + travel + exit;
     if (idx) tunnel(ctx, height, time, depth);
-    else orbits(ctx, height, time, depth);
+    else orbits(ctx, height, time, depth, vh-box.top-height*(.57+y*.08));
     ctx.restore();
     title.style.transform = `translate(${-x*28}px,${(1-progress)*80 - exit*55}%) scale(${1.32-progress*.32})`;
     panes.forEach((pane, i) => {
@@ -519,13 +542,17 @@ function revealChapters(vh, t) {
   return visible;
 }
 const tau = 2 * Math.PI;
-function orbits(ctx, height, time, depth) {
+function orbits(ctx, height, time, depth, visibleBottom = height) {
   const unit = Math.min(w, height);
   ctx.globalCompositeOperation = "lighter";
+  const bottom = visibleBottom + 8;
   for (let j=0; j<5; j++) {
-    ctx.save();
-    ctx.rotate((j-2)*.29 + Math.sin(time*.4)*.13 + (depth-1)*.65);
+    const rotation = (j-2)*.29 + Math.sin(time*.4)*.13 + (depth-1)*.65;
     const rx = unit*(.62+j*.078), ry = unit*(.15+j*.061);
+    const sin = Math.sin(rotation), cos = Math.cos(rotation);
+    if (bottom < -Math.hypot((rx+18)*sin,(ry+12)*cos)-16) continue;
+    ctx.save();
+    ctx.rotate(rotation);
     ctx.strokeStyle = j%2 ? "#9bcfff" : "#ffb580";
     for (let n=0; n<7; n++) {
       ctx.globalAlpha = n===0 ? .54 : .11;
@@ -536,6 +563,7 @@ function orbits(ctx, height, time, depth) {
     const start = j*2.1+time*(.42+j*.08)+depth*2;
     for (let n=0; n<45; n++) {
       const angle = start-n*.019;
+      if (rx*Math.cos(angle)*sin + ry*Math.sin(angle)*cos > bottom+rx*.022) continue;
       ctx.globalAlpha = .92*(1-n/45)**2;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -550,9 +578,11 @@ function orbits(ctx, height, time, depth) {
   for(let i=0;i<(small?360:1000);i++) {
     const [a,b,c,d] = pts[i];
     const r = (b+time*.038+depth*.43)%1;
+    const y = Math.sin(a*tau)*r*height;
+    if (y > bottom) continue;
     ctx.fillStyle = c>.75 ? "#ffd875" : "#e7ffff";
     ctx.globalAlpha = Math.sin(r*Math.PI)*.85;
-    sparkle(ctx,Math.cos(a*tau)*r*w,Math.sin(a*tau)*r*height,.8+d**8*4);
+    sparkle(ctx,Math.cos(a*tau)*r*w,y,.8+d**8*4);
   }
 }
 function tunnel(ctx, height, time, depth) {
@@ -793,6 +823,7 @@ function wave(ctx, height, t, p, portal, opening = null) {
   const mouseY = hovering ? pointer.y - bounds.top : 0;
   const elapsed = opening === null ? null : opening - releaseAt;
   const drift = phase * 0.65;
+  const top = sky ? p*height - 16 : -16;
   const portalSpread = portal ? smooth(0, .66, p) : 0;
   const skyFade = 1 - smooth(.12, .76, p);
   if (portal ? portalSpread === 1 : skyFade === 0) return;
@@ -900,7 +931,7 @@ function wave(ctx, height, t, p, portal, opening = null) {
       }
     }
     if (opacity < 0.02 && flash < 0.02) continue;
-    if (x < -16 || x > w+16 || y < -16 || y > height+16) continue;
+    if (x < -16 || x > w+16 || y < top || y > height+16) continue;
     ctx.fillStyle = portal && p > 0.5 && e > 0.5 ? "#ffa644" : shade;
     if (useLetterColor || flash > 0.02) ctx.fillStyle = color;
     ctx.globalAlpha = opacity;
@@ -975,11 +1006,15 @@ function draw(t) {
     openingStart = null;
   const opening = openingStart === null ? null : t - openingStart;
   const chapterVisible = revealChapters(vh, t);
+  const inIntro = y < h;
   const gameVisible = box.top < vh && box.bottom > 0;
-  const active = end.top < vh || y < h || chapterVisible || gameVisible;
+  const active = end.top < vh || inIntro || chapterVisible || gameVisible;
   if (end.top < vh) finale(t, end);
-  if (y < h) {
-    wave(layers[0], h, t, u, false, opening);
+  if (inIntro) {
+    if (u < .76 || homeBursts.length || !skyCleared) {
+      wave(layers[0], h, t, u, false, opening);
+      skyCleared = u >= .76 && !homeBursts.length;
+    }
     drawBursts(layers[0], t, homeBursts);
     const reveal = opening === null ? 1 : smooth(0, 990, opening - releaseAt);
     intro.style.opacity =
@@ -992,24 +1027,28 @@ function draw(t) {
       "translateY(" + (y * 0.22 - 10) + "px) scale(" + (1 - u * 0.26) + ")";
     rail.style.transform =
       "scaleX(" + clamp(y / (document.documentElement.scrollHeight - vh)) + ")";
-    const rects = plates.map(
-      (el) => el.getBoundingClientRect().top - el.offsetShift,
-    );
-    plates.forEach((el, i) => {
-      const isArchive = el.closest(".archive");
-      const enter = smooth(vh + 10, vh * 0.78, rects[i]);
-      const dy = (1 - enter) * (isArchive ? 40 : 16);
-      if (el.offsetShift === dy && el.style.opacity) return;
-      el.offsetShift = dy;
-      el.style.transform = "translateY(" + dy + "px)";
-      el.style.opacity = 0.12 + 0.88 * enter;
-      if (isArchive)
-        el.querySelector(".frame").style.clipPath =
-          "inset(0 0 " + (1 - enter) * 70 + "% 0)";
-    });
+    if (!inIntro || !platesAtStart) updatePlates(vh);
+    platesAtStart = inIntro;
     dirty = false;
   }
   frameId = active ? requestAnimationFrame(draw) : 0;
+}
+function updatePlates(vh) {
+  const rects = plates.map(
+    (el) => el.getBoundingClientRect().top - el.offsetShift,
+  );
+  plates.forEach((el, i) => {
+    const enter = smooth(vh + 10, vh * 0.78, rects[i]);
+    const isArchive = el.closest(".archive");
+    const dy = (1 - enter) * (isArchive ? 40 : 16);
+    if (el.offsetShift === dy && el.style.opacity) return;
+    el.offsetShift = dy;
+    el.style.transform = "translateY(" + dy + "px)";
+    el.style.opacity = 0.12 + 0.88 * enter;
+    if (isArchive)
+      el.querySelector(".frame").style.clipPath =
+        "inset(0 0 " + (1 - enter) * 70 + "% 0)";
+  });
 }
 function queue() {
   dirty = true;
