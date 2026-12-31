@@ -398,15 +398,23 @@ function expand(direction, start) {
   const ease = "cubic-bezier(.19,.86,.22,1)";
   const enter = (el, from, duration, delay = 0) => {
     el.getAnimations().forEach(animation => animation.cancel());
-    el.animate([from, {opacity: 1, transform: "none"}],
+    return el.animate([from, {opacity: 1, transform: "none"}],
       {duration, delay, easing: ease, fill: "backwards"});
   };
+  if (!direction && dlg.dataset.type === "Apps") {
+    // 전체 화면 마스크 대신 선택한 카드와 상세 내용을 독립적으로 펼칩니다.
+    const dx = start.left + start.width/2 - rect.left - rect.width/2;
+    const dy = start.top + start.height/2 - rect.top - rect.height/2;
+    const scale = Math.min(1, start.height / rect.height);
+    enter(dlg, {opacity:0}, 240);
+    enter($(".copy"), {opacity:0, transform:"translateY(32px)"}, 320, 120);
+    enter($(".pager"), {opacity:0, transform:"translateY(16px)"}, 250, 180);
+    return enter(frame, {transform:`translate(${dx}px,${dy}px) scale(${scale})`}, 460);
+  }
   if (!direction) {
     const x = Math.max(0, Math.min(innerWidth, start.left + start.width/2));
     const y = Math.max(0, Math.min(innerHeight, start.top + start.height/2));
-    const center = x+"px "+y+"px";
     const opening = {
-      Apps: ["circle(0px at "+center+")", "circle(150% at "+center+")"],
       Web: ["inset("+y+"px 0 "+(innerHeight-y)+"px)", "inset(0px 0 0px)"],
       Lab: ["polygon(0 100%,0 100%,100% 0,100% 0)", "polygon(0 0,0 200%,100% 100%,100% -100%)"],
     };
@@ -540,7 +548,7 @@ function prepareFromEvent(e) {
 document.addEventListener("pointerover", prepareFromEvent);
 document.addEventListener("focusin", prepareFromEvent);
 
-function playDetail(video, signal) {
+function playDetail(video, signal, opening) {
   // 표지가 펼쳐지는 동안 파일을 받아 두고 디코더와 화면 합성의 시작을 분리합니다.
   const enable = () => { if (!signal.aborted) video.controls = true; };
   const play = () => {
@@ -555,6 +563,18 @@ function playDetail(video, signal) {
   video.tabIndex = 0;
   for (const event of ["pointermove", "pointerdown", "focus", "error", "pause"])
     video.addEventListener(event, enable, { once: true, signal });
+  if (opening) {
+    // 카드 이동 중에는 표지만 유지하고 실제 전환이 끝난 뒤 플레이어를 시작합니다.
+    const start = () => {
+      if (signal.aborted || video.hasAttribute("src")) return;
+      video.src = video.dataset.src;
+      play();
+    };
+    opening.addEventListener("finish", start, {once:true, signal});
+    video.addEventListener("pointerdown", start, {once:true, signal});
+    video.addEventListener("focus", start, {once:true, signal});
+    return;
+  }
   // src 지정만으로도 영상 처리가 시작되므로 첫 합성이 끝날 시간을 둡니다.
   const loadTimer = setTimeout(() => { video.src = video.dataset.src; }, 160);
   const playTimer = setTimeout(play, 300);
@@ -585,19 +605,20 @@ function show(i, direction = 0) {
     signal.addEventListener("abort", appDust(exhibit), {once:true});
   if (direction || reduced.matches) {
     expand(direction, origin);
+    if (video) playDetail(video, signal);
   } else {
     // 모달의 포커스와 레이아웃이 반영된 뒤 첫 합성을 시작합니다.
     dlg.style.opacity = "0";
     const opening = requestAnimationFrame(() => {
       dlg.style.opacity = "";
-      expand(0, origin);
+      const transition = expand(0, origin);
+      if (video) playDetail(video, signal, transition);
     });
     signal.addEventListener("abort", () => {
       cancelAnimationFrame(opening);
       dlg.style.opacity = "";
     }, {once:true});
   }
-  if (video) playDetail(video, signal);
 }
 async function dismiss() {
   if (closing || !dlg.open) return;
