@@ -1029,11 +1029,6 @@ dialog[data-type="Web"] {
   --line: #c9ded7;
   --accent: #006757;
 }
-dialog.preparing:not([open]) {
-  display: block;
-  pointer-events: none;
-  opacity: .001;
-}
 dialog::backdrop {
   background: transparent;
 }
@@ -1122,7 +1117,7 @@ dialog[data-type="Lab"] {
 }
 [data-type="Apps"] article video {
   border-radius: 14px;
-  box-shadow: 0 12px 32px #09296430;
+  border-image: var(--phone-shadow) 192 / 96px / 64px stretch;
 }
 dialog:not([data-type="Apps"]) .exhibit::before {
   content:"";

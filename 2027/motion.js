@@ -181,7 +181,7 @@ const portrait = new Set([0, 2, 3, 21]);
 function detailMedia(i) {
   const { title, clip } = projects[i];
   if (!clip) return media(i);
-  return `<div class="frame video ${portrait.has(i) ? "portrait" : ""}"><video aria-label="${title}" muted playsinline loop controls poster="media/${clip}-still.jpg" data-src="media/${clip}.mp4"></video></div>`;
+  return `<div class="frame video ${portrait.has(i) ? "portrait" : ""}"><video aria-label="${title}" muted playsinline loop preload="auto" poster="media/${clip}-still.jpg" data-src="media/${clip}.mp4"></video></div>`;
 }
 function row(i, archived = false) {
   const { title, desc, clip } = projects[i];
@@ -237,7 +237,7 @@ const chapters = ["Apps", "Web"].map((name, index) => {
 function cacheCover(pane) {
   const web = pane.closest(".web") !== null;
   const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const ctx = canvas.getContext("2d", { willReadFrequently: !web });
   if (!ctx?.roundRect) return;
   canvas.setAttribute("aria-hidden", "true");
   const image = pane.querySelector("img");
@@ -298,8 +298,14 @@ if (!reduced.matches) {
   const prepareWeb = new IntersectionObserver(([entry], observer) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
-    web.panes.forEach(cacheCover);
-  }, {rootMargin: "150% 0px"});
+    // 큰 이미지를 같은 프레임에 세 장 모두 합성하지 않습니다.
+    const pending = Array.from(web.panes);
+    function paintNext() {
+      cacheCover(pending.shift());
+      if (pending.length) requestAnimationFrame(paintNext);
+    }
+    requestAnimationFrame(paintNext);
+  }, {rootMargin: "0px 0px 160px"});
   prepareWeb.observe(web.scene);
 }
 const appStrip = $("#Apps .rows");
@@ -346,6 +352,24 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") menu(false);
 });
 const dlg = $("dialog");
+// 기존 14px 모서리와 32px 그림자를 작은 타일에 한 번 그립니다.
+function phoneShadow() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 512;
+  const ctx = tile.getContext("2d", {willReadFrequently:true});
+  if (!ctx?.roundRect) return;
+  ctx.scale(2,2);
+  ctx.roundRect(64,64,128,128,14);
+  ctx.shadowColor = "#09296430";
+  ctx.shadowBlur = 64;
+  ctx.shadowOffsetY = 24;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fill();
+  dlg.style.setProperty("--phone-shadow", "url("+tile.toDataURL()+")");
+}
+phoneShadow();
 let source,
   closing = false;
 function expand(direction, start) {
@@ -377,12 +401,12 @@ function expand(direction, start) {
   document.querySelectorAll(".copy > *, #more").forEach((el,i) =>
     enter(el, {opacity:0, transform:"translateY(22px)"}, 450, delay+i*55));
 }
-let stopDust;
+let stopDust, cancelPlayback;
 function appDust(host) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   host.prepend(canvas);
-  const ctx = canvas.getContext("2d", {willReadFrequently: true});
+  const ctx = canvas.getContext("2d");
   let frame, width, height, dust;
   function paint(t) {
     ctx.clearRect(0,0,width,height);
@@ -419,15 +443,19 @@ function appDust(host) {
     paint(performance.now());
   }
   const observer = new ResizeObserver(resize);
-  observer.observe(host);
+  // 전시 영역이 투명한 첫 70ms에는 전체 화면 마스크 합성을 먼저 처리합니다.
+  const start = setTimeout(() => observer.observe(host), reduced.matches ? 0 : 65);
   reduced.addEventListener("change",resize);
   return () => {
+    clearTimeout(start);
     observer.disconnect();
     reduced.removeEventListener("change",resize);
     cancelAnimationFrame(frame);
   };
 }
 function stopDetail() {
+  cancelPlayback?.();
+  cancelPlayback = null;
   stopDust?.();
   stopDust = null;
   $("#detail video")?.pause();
@@ -464,54 +492,47 @@ function prepareDetail(i) {
   preparedId = i;
 }
 
-// 목록이 멈춘 뒤 섹션별로 한 번만 미디어 컨트롤과 그림자를 미리 그립니다.
-// 비디오에는 아직 src가 없으며, 준비 중인 대화상자는 입력과 포커스를 받지 않습니다.
-let prepareTimer, paintTimer;
-const painted = new Set();
-function finishPreparation() {
-  clearTimeout(prepareTimer);
-  clearTimeout(paintTimer);
-  dlg.classList.remove("preparing");
-  dlg.inert = false;
-}
-function scheduleDetail(row) {
-  clearTimeout(prepareTimer);
-  if (painted.size === groups.length || dlg.open || closing || reduced.matches) return;
-  prepareTimer = setTimeout(() => {
-    if (dlg.open || closing || document.hidden) return;
-    const candidate = row || plates.find(el => {
-      const box = el.getBoundingClientRect();
-      return box.height && box.top < innerHeight*.85 && box.bottom > innerHeight*.15 &&
-        box.left < innerWidth && box.right > 0 && projects[el.dataset.id].clip;
-    });
-    if (!candidate || !projects[candidate.dataset.id].clip) return;
-    const section = candidate.closest(".index").id;
-    if (painted.has(section)) return;
-    finishPreparation();
-    prepareDetail(+candidate.dataset.id);
-    dlg.inert = true;
-    dlg.classList.add("preparing");
-    painted.add(section);
-    paintTimer = setTimeout(finishPreparation, 450);
-  }, row ? 80 : 180);
-}
+// 닫힌 팝업은 그리지 않고 선택한 작품의 요소만 준비합니다.
 function prepareFromEvent(e) {
   const row = e.target.closest(".row[data-id]");
-  if (row && !row.contains(e.relatedTarget)) scheduleDetail(row);
+  if (!row || dlg.open || closing || row.contains(e.relatedTarget)) return;
+  const id = +row.dataset.id;
+  if (preparedId !== id) prepareDetail(id);
 }
 document.addEventListener("pointerover", prepareFromEvent);
 document.addEventListener("focusin", prepareFromEvent);
-window.addEventListener("scroll", () => scheduleDetail(), { passive: true });
+
+function playDetail(video) {
+  // 표지가 펼쳐지는 동안 파일을 받아 두고 디코더와 화면 합성의 시작을 분리합니다.
+  const enable = () => { video.controls = true; };
+  const play = () => {
+    if (!closing && video.isConnected) video.play().catch(enable);
+  };
+  if (reduced.matches) {
+    video.src = video.dataset.src;
+    enable();
+    play();
+    return;
+  }
+  video.tabIndex = 0;
+  for (const event of ["pointermove", "pointerdown", "focus", "error", "pause"])
+    video.addEventListener(event, enable, { once: true });
+  // src 지정만으로도 영상 처리가 시작되므로 첫 합성이 끝날 시간을 둡니다.
+  const loadTimer = setTimeout(() => { video.src = video.dataset.src; }, 90);
+  const playTimer = setTimeout(play, 300);
+  video.addEventListener("play", () => clearTimeout(playTimer), {once:true});
+  cancelPlayback = () => {
+    clearTimeout(loadTimer);
+    clearTimeout(playTimer);
+  };
+}
 
 function show(i, direction = 0) {
   if (closing) return;
-  finishPreparation();
-  painted.add(source.closest(".index").id);
   const origin = direction ? null : source.querySelector(".frame").getBoundingClientRect();
   stopDetail();
   prepareDetail(i);
   const video = $("#detail video");
-  if (video) video.src = video.dataset.src;
   if (!dlg.open) {
     window.scrollTo({ top: scrollY, behavior: "instant" });
     document.documentElement.classList.add("locked");
@@ -522,12 +543,14 @@ function show(i, direction = 0) {
   dlg.scrollTop = 0;
   if (dlg.dataset.type === "Apps") stopDust = appDust($(".exhibit"));
   expand(direction, origin);
-  video?.play().catch(() => {});
+  if (video) playDetail(video);
 }
 async function dismiss() {
   if (closing || !dlg.open) return;
   closing = true;
-  stopDetail();
+  cancelPlayback?.();
+  stopDust?.();
+  stopDust = null;
   // 빠르게 닫을 때 진입 모션과 닫기 모션이 겹치지 않게 현재 화면을 유지합니다.
   dlg.getAnimations({subtree:true}).forEach(animation => animation.pause());
   const fade = dlg.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -537,6 +560,7 @@ async function dismiss() {
   });
   await fade.finished;
   dlg.close();
+  stopDetail();
   fade.cancel();
   dlg.getAnimations().forEach((a) => a.cancel());
   $("#detail").replaceChildren();
