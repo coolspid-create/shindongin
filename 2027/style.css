@@ -1424,6 +1424,19 @@ dialog:not([data-type="Lab"]) .copy p {
 .apps .spread > div {
   will-change: transform, opacity;
 }
+.apps .cached-frame {
+  overflow: visible;
+  border-color: transparent;
+  box-shadow: none;
+}
+.apps .cached-frame img {
+  visibility: hidden;
+}
+.apps .spread canvas {
+  inset: -102px;
+  width: calc(100% + 204px);
+  height: calc(100% + 204px);
+}
 .spread > div:nth-child(2) { z-index: 1; }
 .spread img { height: 100%; width: auto; display: block; }
 .web .spread > div {

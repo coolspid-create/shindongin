@@ -222,7 +222,8 @@ const chapters = ["Apps", "Web"].map((name, index) => {
   target.before(scene);
   const state = {
     scene, title: scene.querySelector("strong"), panes: scene.querySelectorAll(".spread > div"),
-    ctx: scene.querySelector("canvas").getContext("2d"), x: 0, y: 0, tx: 0, ty: 0,
+    ctx: scene.querySelector("canvas").getContext("2d", {willReadFrequently: name === "Apps"}),
+    x: 0, y: 0, tx: 0, ty: 0,
   };
   scene.onpointermove = e => {
     const rect = state.ctx.canvas.getBoundingClientRect();
@@ -232,11 +233,52 @@ const chapters = ["Apps", "Web"].map((name, index) => {
   scene.onpointerleave = scene.onpointercancel = () => { state.tx = state.ty = 0; };
   return state;
 });
-// 첫 전환 전에 표지 디코딩을 시작합니다.
-if (!reduced.matches) {
-  for (const pane of chapters[0].panes)
-    pane.querySelector("img").decode().catch(() => {});
+// 회전 중에 둥근 테두리와 흐린 그림자를 매번 합성하지 않도록 크기별로 한 번 그립니다.
+function cacheAppFrame(pane) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx?.roundRect) return;
+  canvas.setAttribute("aria-hidden", "true");
+  const image = pane.querySelector("img");
+  pane.prepend(canvas);
+  const resize = () => {
+    const width = pane.offsetWidth, height = pane.offsetHeight;
+    if (!image.naturalWidth || width <= 32 || height <= 32) return;
+    const scale = Math.min(2, devicePixelRatio);
+    const pad = 100;
+    canvas.width = (width + pad*2)*scale;
+    canvas.height = (height + pad*2)*scale;
+    ctx.scale(scale, scale);
+    ctx.translate(pad, pad);
+    const rx = width*.07, ry = height*.04;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, width, height, {x:rx, y:ry});
+    ctx.save();
+    ctx.shadowOffsetY = 20*scale;
+    ctx.shadowBlur = 50*scale;
+    ctx.shadowColor = "#05153b38";
+    ctx.fill();
+    ctx.restore();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.beginPath();
+    ctx.roundRect(1, 1, width-2, height-2, {x:rx-1, y:ry-1});
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffffa6";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(2, 2, width-4, height-4, {x:rx-2, y:ry-2});
+    ctx.clip();
+    ctx.drawImage(image, 2, 2, width-4, height-4);
+    pane.classList.add("cached-frame");
+  };
+  image.decode().then(() => {
+    // 첫 관찰 때도 콜백이 실행되므로 디코딩 직후 별도로 그리지 않습니다.
+    new ResizeObserver(resize).observe(pane);
+  }).catch(() => canvas.remove());
 }
+if (!reduced.matches) chapters[0].panes.forEach(cacheAppFrame);
 const appStrip = $("#Apps .rows");
 const appSlides = [...appStrip.children];
 appStrip.id = "app-strip";
