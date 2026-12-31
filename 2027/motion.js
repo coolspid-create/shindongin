@@ -159,7 +159,7 @@ const arrow = ico("arrow-up-right");
 const $ = (s) => document.querySelector(s);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 if (reduced.matches) $(".foot a").href = "#Apps";
-const drawIcons = () => lucide.createIcons();
+const drawIcons = (root = document) => lucide.createIcons({root});
 $(".mark").innerHTML = Array.from(
   { length: 6 },
   (_, i) => '<i style="transform:rotate(' + i * 30 + 'deg)"></i>',
@@ -234,7 +234,8 @@ const chapters = ["Apps", "Web"].map((name, index) => {
   return state;
 });
 // 회전 중에 둥근 테두리와 흐린 그림자를 매번 합성하지 않도록 크기별로 한 번 그립니다.
-function cacheAppFrame(pane) {
+function cacheCover(pane) {
+  const web = pane.closest(".web") !== null;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx?.roundRect) return;
@@ -250,15 +251,28 @@ function cacheAppFrame(pane) {
     canvas.height = (height + pad*2)*scale;
     ctx.scale(scale, scale);
     ctx.translate(pad, pad);
-    const rx = width*.07, ry = height*.04;
+    const rx = web ? 8 : width*.07, ry = web ? 8 : height*.04;
     ctx.beginPath();
     ctx.roundRect(0, 0, width, height, {x:rx, y:ry});
     ctx.save();
     ctx.shadowOffsetY = 20*scale;
     ctx.shadowBlur = 50*scale;
     ctx.shadowColor = "#05153b38";
+    if (web) ctx.fillStyle = "#fff";
     ctx.fill();
     ctx.restore();
+    if (web) {
+      ctx.clip();
+      ctx.drawImage(image, 0, 20, width, height-20);
+      ["#ef715f", "#ffc552", "#44b983"].forEach((color, i) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(12.5 + i*9, 10.5, 2.5, 0, Math.PI*2);
+        ctx.fill();
+      });
+      pane.classList.add("cached-frame");
+      return;
+    }
     ctx.globalCompositeOperation = "destination-out";
     ctx.fill();
     ctx.globalCompositeOperation = "source-over";
@@ -278,7 +292,16 @@ function cacheAppFrame(pane) {
     new ResizeObserver(resize).observe(pane);
   }).catch(() => canvas.remove());
 }
-if (!reduced.matches) chapters[0].panes.forEach(cacheAppFrame);
+if (!reduced.matches) {
+  chapters[0].panes.forEach(cacheCover);
+  const web = chapters[1];
+  const prepareWeb = new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    web.panes.forEach(cacheCover);
+  }, {rootMargin: "150% 0px"});
+  prepareWeb.observe(web.scene);
+}
 const appStrip = $("#Apps .rows");
 const appSlides = [...appStrip.children];
 appStrip.id = "app-strip";
@@ -325,7 +348,7 @@ document.addEventListener("keydown", (e) => {
 const dlg = $("dialog");
 let source,
   closing = false;
-function expand(direction) {
+function expand(direction, start) {
   if (reduced.matches) return;
   const frame = $("article .frame");
   const rect = frame.getBoundingClientRect();
@@ -334,7 +357,6 @@ function expand(direction) {
     el.animate([from, {opacity: 1, transform: "none"}],
       {duration, delay, easing: ease, fill: "backwards"});
   if (!direction) {
-    const start = source.querySelector(".frame").getBoundingClientRect();
     const x = Math.max(0, Math.min(innerWidth, start.left + start.width/2));
     const y = Math.max(0, Math.min(innerHeight, start.top + start.height/2));
     const center = x+"px "+y+"px";
@@ -418,6 +440,7 @@ function show(i, direction = 0) {
   const previous = ids[(position + ids.length - 1) % ids.length];
   const number = n => String(n).padStart(2,"0");
   if (closing) return;
+  const origin = direction ? null : source.querySelector(".frame").getBoundingClientRect();
   const visual = detailMedia(i);
   const link = links[i]
     ? `<a class="visit" href="${links[i]}" target="_blank" rel="noopener">${i === 4 ? "네이버 블로그" : i < 4 ? "Google Play" : "사이트 방문"} ${arrow}</a>`
@@ -433,7 +456,7 @@ function show(i, direction = 0) {
       <p>${projects[i].story || projects[i].desc}</p>${link}</div></article>
     <div class="pager"><button id="previous" aria-label="이전 작품" title="이전 작품">${ico("arrow-left")}</button>
     <button id="more">다음 작품 <b>${projects[next].title}</b> ${ico("arrow-right")}</button></div>`;
-  drawIcons();
+  drawIcons($("#detail"));
   if (!dlg.open) {
     window.scrollTo({ top: scrollY, behavior: "instant" });
     document.documentElement.classList.add("locked");
@@ -443,21 +466,23 @@ function show(i, direction = 0) {
   }
   dlg.scrollTop = 0;
   if (group.id === "Apps") stopDust = appDust($(".exhibit"));
-  expand(direction);
+  expand(direction, origin);
   $("#previous").onclick = () => show(previous, -1);
   $("#more").onclick = () => show(next, 1);
   $("#detail video")?.play().catch(() => {});
 }
 async function dismiss() {
-  if (closing) return;
+  if (closing || !dlg.open) return;
   closing = true;
+  stopDetail();
+  // 빠르게 닫을 때 진입 모션과 닫기 모션이 겹치지 않게 현재 화면을 유지합니다.
+  dlg.getAnimations({subtree:true}).forEach(animation => animation.pause());
   const fade = dlg.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: reduced.matches ? 0 : 185,
     easing: "ease-out",
     fill: "forwards",
   });
   await fade.finished;
-  stopDetail();
   dlg.close();
   fade.cancel();
   dlg.getAnimations().forEach((a) => a.cancel());
@@ -669,6 +694,7 @@ function build() {
   small = w <= 740;
   h = home.clientHeight;
   H = stage.clientHeight;
+  gameProgress = undefined;
   for (const ctx of [...layers, ...chapters.map(s => s.ctx)]) {
     // 모든 장면에서 논리 좌표와 입자 수는 유지하고 내부 픽셀 수만 제한합니다.
     const area = Math.max(1, w * ctx.canvas.clientHeight);
@@ -995,14 +1021,21 @@ function wave(ctx, height, t, p, portal, opening = null) {
   }
   ctx.globalAlpha = 1;
 }
+const room = desk.querySelector(".room");
+// 작업실이 보이기 전에 이미지와 합성 레이어를 준비합니다.
+const prepareRoom = new IntersectionObserver(([entry]) => {
+  room.classList.toggle("nearby", entry.isIntersecting);
+  if (entry.isIntersecting)
+    room.querySelectorAll("img").forEach(img => img.decode().catch(() => {}));
+}, {rootMargin:"100% 0px"});
+prepareRoom.observe(cross);
+const deskLines = desk.querySelectorAll(".topline,.bottomline");
+let gameProgress;
 function transition(t, p) {
   const ctx = layers[1];
-  desk.style.opacity = 1;
+  if (gameProgress === p && p >= .66 && p <= .82) return;
   wave(ctx, H, t, p, true);
   const phase = smooth(0.01, 0.9, p);
-  desk
-    .querySelectorAll(".topline,.bottomline")
-    .forEach((el) => (el.style.opacity = smooth(0.82, 0.97, p)));
   if (phase < 1) {
     ctx.globalCompositeOperation = "destination-over";
     ctx.fillStyle = "#fafbfe";
@@ -1017,11 +1050,15 @@ function transition(t, p) {
     ctx.globalCompositeOperation = "source-over";
   }
   const enter = smooth(0.52, 0.92, p);
-  dcopy.style.opacity = enter;
-  dcopy.style.transform = "translateY(" + (1 - enter) * 45 + "px)";
-  desk.inert = p < 0.55;
-  $(".room").style.transform =
-    "translateY(-50%) scale(" + (1 + (1 - enter) * 0.18) + ")";
+  if (gameProgress !== p) {
+    gameProgress = p;
+    desk.style.opacity = 1;
+    deskLines.forEach(el => el.style.opacity = smooth(.82, .97, p));
+    dcopy.style.opacity = enter;
+    dcopy.style.transform = "translateY(" + (1 - enter) * 45 + "px)";
+    desk.inert = p < .55;
+    room.style.transform = "translateY(-50%) scale(" + (1 + (1 - enter) * .18) + ")";
+  }
   if (p > 0.82) {
     for (let i = 0; i < 85; i++) {
       const [x, y, c, d] = pts[i];

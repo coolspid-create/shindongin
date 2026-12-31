@@ -483,6 +483,7 @@ header {
   background: #040a11;
   color: #fff3dc;
   overflow: hidden;
+  contain: paint;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -886,6 +887,8 @@ input, textarea, [contenteditable] {
 #cross {
   isolation: isolate;
 }
+.room.nearby { will-change: transform; }
+.room.nearby .lamp { will-change: filter; }
 .room img {
   display: block;
   width: 100%;
@@ -1111,10 +1114,13 @@ dialog[data-type="Lab"] {
 }
 [data-type="Apps"] article .portrait {
   background:transparent;
-  filter:drop-shadow(0 12px 16px #09296430);
+  filter: none;
   overflow:visible;
 }
-[data-type="Apps"] article video {border-radius: 14px}
+[data-type="Apps"] article video {
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #09296430;
+}
 dialog:not([data-type="Apps"]) .exhibit::before {
   content:"";
   position:absolute;
@@ -1429,7 +1435,7 @@ dialog:not([data-type="Lab"]) .copy p {
   border-color: transparent;
   box-shadow: none;
 }
-.apps .cached-frame img {
+.spread .cached-frame img {
   visibility: hidden;
 }
 .apps .spread canvas {
@@ -1447,7 +1453,17 @@ dialog:not([data-type="Lab"]) .copy p {
   border: none;
   border-radius: 8px;
 }
-.web .spread > div::before {
+.web .spread .cached-frame {
+  overflow: visible;
+  box-shadow: none;
+  background: transparent;
+}
+.web .spread canvas {
+  inset: -100px;
+  width: calc(100% + 200px);
+  height: calc(100% + 200px);
+}
+.web .spread > div:not(.cached-frame)::before {
   content: "";
   position: absolute;
   top: 8px;
