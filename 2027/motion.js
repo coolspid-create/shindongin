@@ -181,7 +181,7 @@ const portrait = new Set([0, 2, 3, 21]);
 function detailMedia(i) {
   const { title, clip } = projects[i];
   if (!clip) return media(i);
-  return `<div class="frame video ${portrait.has(i) ? "portrait" : ""}"><video aria-label="${title}" muted playsinline loop controls poster="media/${clip}-still.jpg" src="media/${clip}.mp4"></video></div>`;
+  return `<div class="frame video ${portrait.has(i) ? "portrait" : ""}"><video aria-label="${title}" muted playsinline loop controls poster="media/${clip}-still.jpg" data-src="media/${clip}.mp4"></video></div>`;
 }
 function row(i, archived = false) {
   const { title, desc, clip } = projects[i];
@@ -382,7 +382,7 @@ function appDust(host) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   host.prepend(canvas);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", {willReadFrequently: true});
   let frame, width, height, dust;
   function paint(t) {
     ctx.clearRect(0,0,width,height);
@@ -392,7 +392,9 @@ function appDust(host) {
       const r = p.radius + .065*Math.sin(3*a + phase + p.band);
       const x = width*(.5 + .5*r*Math.cos(a));
       const y = height*(.5 + .5*r*Math.sin(a));
-      ctx.globalAlpha = p.alpha*(.73 + .27*Math.sin(p.angle*9 + phase*6));
+      // 타원 마스크와 같은 반경으로 가장자리의 투명도만 계산합니다.
+      const fade = clamp((1-r)/.24);
+      ctx.globalAlpha = fade*p.alpha*(.73 + .27*Math.sin(p.angle*9 + phase*6));
       if (p.flare) sparkle(ctx,x,y,p.size*2.7);
       else ctx.fillRect(x,y,p.size,p.size);
     }
@@ -430,7 +432,10 @@ function stopDetail() {
   stopDust = null;
   $("#detail video")?.pause();
 }
-function show(i, direction = 0) {
+// 선택 후보 하나만 준비합니다. 실제 동영상 요청은 팝업이 열린 뒤 시작합니다.
+let preparedId = null;
+function prepareDetail(i) {
+  if (preparedId === i) return;
   const group = groups.find(g => g.ids.includes(i) || g.archive.includes(i));
   const archived = group.archive.includes(i);
   const ids = archived ? group.archive : group.ids;
@@ -439,13 +444,10 @@ function show(i, direction = 0) {
   const next = ids[(position + 1) % ids.length];
   const previous = ids[(position + ids.length - 1) % ids.length];
   const number = n => String(n).padStart(2,"0");
-  if (closing) return;
-  const origin = direction ? null : source.querySelector(".frame").getBoundingClientRect();
   const visual = detailMedia(i);
   const link = links[i]
     ? `<a class="visit" href="${links[i]}" target="_blank" rel="noopener">${i === 4 ? "네이버 블로그" : i < 4 ? "Google Play" : "사이트 방문"} ${arrow}</a>`
     : "";
-  stopDetail();
   dlg.dataset.type = group.id;
   $("#detail").innerHTML =
     `<div class="detailTop" style="--progress:${100*(position+1)/ids.length}%">
@@ -457,6 +459,59 @@ function show(i, direction = 0) {
     <div class="pager"><button id="previous" aria-label="이전 작품" title="이전 작품">${ico("arrow-left")}</button>
     <button id="more">다음 작품 <b>${projects[next].title}</b> ${ico("arrow-right")}</button></div>`;
   drawIcons($("#detail"));
+  $("#previous").onclick = () => show(previous, -1);
+  $("#more").onclick = () => show(next, 1);
+  preparedId = i;
+}
+
+// 목록이 멈춘 뒤 섹션별로 한 번만 미디어 컨트롤과 그림자를 미리 그립니다.
+// 비디오에는 아직 src가 없으며, 준비 중인 대화상자는 입력과 포커스를 받지 않습니다.
+let prepareTimer, paintTimer;
+const painted = new Set();
+function finishPreparation() {
+  clearTimeout(prepareTimer);
+  clearTimeout(paintTimer);
+  dlg.classList.remove("preparing");
+  dlg.inert = false;
+}
+function scheduleDetail(row) {
+  clearTimeout(prepareTimer);
+  if (painted.size === groups.length || dlg.open || closing || reduced.matches) return;
+  prepareTimer = setTimeout(() => {
+    if (dlg.open || closing || document.hidden) return;
+    const candidate = row || plates.find(el => {
+      const box = el.getBoundingClientRect();
+      return box.height && box.top < innerHeight*.85 && box.bottom > innerHeight*.15 &&
+        box.left < innerWidth && box.right > 0 && projects[el.dataset.id].clip;
+    });
+    if (!candidate || !projects[candidate.dataset.id].clip) return;
+    const section = candidate.closest(".index").id;
+    if (painted.has(section)) return;
+    finishPreparation();
+    prepareDetail(+candidate.dataset.id);
+    dlg.inert = true;
+    dlg.classList.add("preparing");
+    painted.add(section);
+    paintTimer = setTimeout(finishPreparation, 450);
+  }, row ? 80 : 180);
+}
+function prepareFromEvent(e) {
+  const row = e.target.closest(".row[data-id]");
+  if (row && !row.contains(e.relatedTarget)) scheduleDetail(row);
+}
+document.addEventListener("pointerover", prepareFromEvent);
+document.addEventListener("focusin", prepareFromEvent);
+window.addEventListener("scroll", () => scheduleDetail(), { passive: true });
+
+function show(i, direction = 0) {
+  if (closing) return;
+  finishPreparation();
+  painted.add(source.closest(".index").id);
+  const origin = direction ? null : source.querySelector(".frame").getBoundingClientRect();
+  stopDetail();
+  prepareDetail(i);
+  const video = $("#detail video");
+  if (video) video.src = video.dataset.src;
   if (!dlg.open) {
     window.scrollTo({ top: scrollY, behavior: "instant" });
     document.documentElement.classList.add("locked");
@@ -465,11 +520,9 @@ function show(i, direction = 0) {
     $("#project").focus({ preventScroll: true });
   }
   dlg.scrollTop = 0;
-  if (group.id === "Apps") stopDust = appDust($(".exhibit"));
+  if (dlg.dataset.type === "Apps") stopDust = appDust($(".exhibit"));
   expand(direction, origin);
-  $("#previous").onclick = () => show(previous, -1);
-  $("#more").onclick = () => show(next, 1);
-  $("#detail video")?.play().catch(() => {});
+  video?.play().catch(() => {});
 }
 async function dismiss() {
   if (closing || !dlg.open) return;
@@ -487,6 +540,7 @@ async function dismiss() {
   fade.cancel();
   dlg.getAnimations().forEach((a) => a.cancel());
   $("#detail").replaceChildren();
+  preparedId = null;
   source.focus({ preventScroll: true });
   document.documentElement.classList.remove("locked");
   closing = false;
@@ -1090,10 +1144,18 @@ function draw(t) {
   )
     openingStart = null;
   const opening = openingStart === null ? null : t - openingStart;
+  // 애니메이션 스타일을 쓰기 전에 레이아웃을 한 번만 읽습니다.
+  const listVisible = y >= h || !platesAtStart;
+  const scrollRange = dirty ? document.documentElement.scrollHeight - vh : 0;
+  const rects = dirty && listVisible ? plates.map(el =>
+    el.getBoundingClientRect().top - el.offsetShift) : null;
   const chapterVisible = revealChapters(vh, t);
   const inIntro = y < h;
   const gameVisible = box.top < vh && box.bottom > 0;
-  const active = end.top < vh || inIntro || chapterVisible || gameVisible;
+  if (gameVisible !== room.classList.contains("playing"))
+    room.classList.toggle("playing", gameVisible);
+  const gameMoving = gameVisible && (p < .66 || p > .82);
+  const active = end.top < vh || inIntro || chapterVisible || gameMoving;
   if (end.top < vh) finale(t, end);
   if (inIntro) {
     if (u < .76 || homeBursts.length || !skyCleared) {
@@ -1111,17 +1173,14 @@ function draw(t) {
     intro.style.transform =
       "translateY(" + (y * 0.22 - 10) + "px) scale(" + (1 - u * 0.26) + ")";
     rail.style.transform =
-      "scaleX(" + clamp(y / (document.documentElement.scrollHeight - vh)) + ")";
-    if (!inIntro || !platesAtStart) updatePlates(vh);
+      "scaleX(" + clamp(y / Math.max(1, scrollRange)) + ")";
+    if (rects) updatePlates(vh, rects);
     platesAtStart = inIntro;
     dirty = false;
   }
   frameId = active ? requestAnimationFrame(draw) : 0;
 }
-function updatePlates(vh) {
-  const rects = plates.map(
-    (el) => el.getBoundingClientRect().top - el.offsetShift,
-  );
+function updatePlates(vh, rects) {
   plates.forEach((el, i) => {
     const enter = smooth(vh + 10, vh * 0.78, rects[i]);
     const isArchive = el.closest(".archive");

@@ -888,6 +888,7 @@ input, textarea, [contenteditable] {
   isolation: isolate;
 }
 .room.nearby { will-change: transform; }
+.room:not(.playing) img, .locked .room img { animation-play-state: paused; }
 .room.nearby .lamp { will-change: filter; }
 .room img {
   display: block;
@@ -1028,6 +1029,11 @@ dialog[data-type="Web"] {
   --line: #c9ded7;
   --accent: #006757;
 }
+dialog.preparing:not([open]) {
+  display: block;
+  pointer-events: none;
+  opacity: .001;
+}
 dialog::backdrop {
   background: transparent;
 }
@@ -1108,9 +1114,6 @@ dialog[data-type="Lab"] {
   position:relative;
   min-width:0;
   isolation:isolate;
-}
-.exhibit canvas {
-  mask-image: radial-gradient(ellipse closest-side, black 76%, transparent 100%);
 }
 [data-type="Apps"] article .portrait {
   background:transparent;
