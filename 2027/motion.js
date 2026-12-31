@@ -401,7 +401,7 @@ function expand(direction, start) {
   document.querySelectorAll(".copy > *, #more").forEach((el,i) =>
     enter(el, {opacity:0, transform:"translateY(22px)"}, 450, delay+i*55));
 }
-let stopDust, cancelPlayback;
+let detailSession;
 function appDust(host) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -454,10 +454,8 @@ function appDust(host) {
   };
 }
 function stopDetail() {
-  cancelPlayback?.();
-  cancelPlayback = null;
-  stopDust?.();
-  stopDust = null;
+  detailSession?.abort();
+  detailSession = null;
   $("#detail video")?.pause();
 }
 // 선택 후보 하나만 준비합니다. 실제 동영상 요청은 팝업이 열린 뒤 시작합니다.
@@ -502,11 +500,11 @@ function prepareFromEvent(e) {
 document.addEventListener("pointerover", prepareFromEvent);
 document.addEventListener("focusin", prepareFromEvent);
 
-function playDetail(video) {
+function playDetail(video, signal) {
   // 표지가 펼쳐지는 동안 파일을 받아 두고 디코더와 화면 합성의 시작을 분리합니다.
-  const enable = () => { video.controls = true; };
+  const enable = () => { if (!signal.aborted) video.controls = true; };
   const play = () => {
-    if (!closing && video.isConnected) video.play().catch(enable);
+    if (!signal.aborted) video.play().catch(enable);
   };
   if (reduced.matches) {
     video.src = video.dataset.src;
@@ -516,15 +514,15 @@ function playDetail(video) {
   }
   video.tabIndex = 0;
   for (const event of ["pointermove", "pointerdown", "focus", "error", "pause"])
-    video.addEventListener(event, enable, { once: true });
+    video.addEventListener(event, enable, { once: true, signal });
   // src 지정만으로도 영상 처리가 시작되므로 첫 합성이 끝날 시간을 둡니다.
-  const loadTimer = setTimeout(() => { video.src = video.dataset.src; }, 90);
+  const loadTimer = setTimeout(() => { video.src = video.dataset.src; }, 160);
   const playTimer = setTimeout(play, 300);
-  video.addEventListener("play", () => clearTimeout(playTimer), {once:true});
-  cancelPlayback = () => {
+  video.addEventListener("play", () => clearTimeout(playTimer), {once:true, signal});
+  signal.addEventListener("abort", () => {
     clearTimeout(loadTimer);
     clearTimeout(playTimer);
-  };
+  }, {once:true});
 }
 
 function show(i, direction = 0) {
@@ -532,6 +530,8 @@ function show(i, direction = 0) {
   const origin = direction ? null : source.querySelector(".frame").getBoundingClientRect();
   stopDetail();
   prepareDetail(i);
+  detailSession = new AbortController();
+  const {signal} = detailSession;
   const video = $("#detail video");
   if (!dlg.open) {
     window.scrollTo({ top: scrollY, behavior: "instant" });
@@ -541,16 +541,15 @@ function show(i, direction = 0) {
     $("#project").focus({ preventScroll: true });
   }
   dlg.scrollTop = 0;
-  if (dlg.dataset.type === "Apps") stopDust = appDust($(".exhibit"));
+  if (dlg.dataset.type === "Apps")
+    signal.addEventListener("abort", appDust($(".exhibit")), {once:true});
   expand(direction, origin);
-  if (video) playDetail(video);
+  if (video) playDetail(video, signal);
 }
 async function dismiss() {
   if (closing || !dlg.open) return;
   closing = true;
-  cancelPlayback?.();
-  stopDust?.();
-  stopDust = null;
+  detailSession?.abort();
   // 빠르게 닫을 때 진입 모션과 닫기 모션이 겹치지 않게 현재 화면을 유지합니다.
   dlg.getAnimations({subtree:true}).forEach(animation => animation.pause());
   const fade = dlg.animate([{ opacity: 1 }, { opacity: 0 }], {
