@@ -1069,7 +1069,8 @@ dialog[data-type="Lab"] {
 }
 .detailTop strong {font: 700 18px G; gap: 6px}
 .detailTop .mark {transform: scale(.78)}
-.detailTop > span {margin-left:auto; color:var(--accent)}
+.detailTop .position {margin-left:auto; color:var(--accent)}
+.copy [hidden] {display:none}
 .detailTop::after {
   content:"";
   position:absolute;

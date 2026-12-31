@@ -377,9 +377,11 @@ function expand(direction, start) {
   const frame = $("article .frame");
   const rect = frame.getBoundingClientRect();
   const ease = "cubic-bezier(.19,.86,.22,1)";
-  const enter = (el, from, duration, delay = 0) =>
+  const enter = (el, from, duration, delay = 0) => {
+    el.getAnimations().forEach(animation => animation.cancel());
     el.animate([from, {opacity: 1, transform: "none"}],
       {duration, delay, easing: ease, fill: "backwards"});
+  };
   if (!direction) {
     const x = Math.max(0, Math.min(innerWidth, start.left + start.width/2));
     const y = Math.max(0, Math.min(innerHeight, start.top + start.height/2));
@@ -398,7 +400,7 @@ function expand(direction, start) {
   }
   const delay = direction ? 0 : 220;
   enter($(".exhibit"), {opacity:0, transform:"scale(.91)"}, 530, 70);
-  document.querySelectorAll(".copy > *, #more").forEach((el,i) =>
+  detail.querySelectorAll(".copy > :not([hidden]), #more").forEach((el,i) =>
     enter(el, {opacity:0, transform:"translateY(22px)"}, 450, delay+i*55));
 }
 let detailSession;
@@ -458,44 +460,63 @@ function stopDetail() {
   detailSession = null;
   $("#detail video")?.pause();
 }
-// 선택 후보 하나만 준비합니다. 실제 동영상 요청은 팝업이 열린 뒤 시작합니다.
+// 대화상자의 공통 구조와 아이콘은 유지하고 작품별 정보만 교체합니다.
+const detail = $("#detail");
+detail.innerHTML = `
+  <div class="detailTop">
+    <strong>${$(".mark").outerHTML}ShinDI</strong><span class="sectionName"></span>
+    <span class="position"></span>
+  </div>
+  <article>
+    <div class="exhibit"></div>
+    <div class="copy">
+      <small></small><h2 id="project" tabindex="-1"></h2><p></p>
+      <a class="visit" target="_blank" rel="noopener"><span></span>${arrow}</a>
+    </div>
+  </article>
+  <div class="pager">
+    <button id="previous" aria-label="이전 작품" title="이전 작품">${ico("arrow-left")}</button>
+    <button id="more">다음 작품 <b></b> ${ico("arrow-right")}</button>
+  </div>`;
+drawIcons(detail);
+const exhibit = $(".exhibit");
+const formatPosition = n => String(n).padStart(2,"0");
 let preparedId = null;
 function prepareDetail(i) {
   if (preparedId === i) return;
+  const project = projects[i];
   const group = groups.find(g => g.ids.includes(i) || g.archive.includes(i));
   const archived = group.archive.includes(i);
   const ids = archived ? group.archive : group.ids;
-  const status = archived ? "아카이브" : developing.has(i) ? "개발 중" : "";
   const position = ids.indexOf(i);
   const next = ids[(position + 1) % ids.length];
   const previous = ids[(position + ids.length - 1) % ids.length];
-  const number = n => String(n).padStart(2,"0");
-  const visual = detailMedia(i);
-  const link = links[i]
-    ? `<a class="visit" href="${links[i]}" target="_blank" rel="noopener">${i === 4 ? "네이버 블로그" : i < 4 ? "Google Play" : "사이트 방문"} ${arrow}</a>`
-    : "";
   dlg.dataset.type = group.id;
-  $("#detail").innerHTML =
-    `<div class="detailTop" style="--progress:${100*(position+1)/ids.length}%">
-      <strong>${$(".mark").outerHTML}ShinDI</strong> / ${group.title}
-      <span>${number(position+1)} / ${number(ids.length)}</span></div>
-    <article><div class="exhibit">${visual}</div><div class="copy">
-      ${status ? `<small>${status}</small>` : ""}<h2 id="project" tabindex="-1">${projects[i].title}</h2>
-      <p>${projects[i].story || projects[i].desc}</p>${link}</div></article>
-    <div class="pager"><button id="previous" aria-label="이전 작품" title="이전 작품">${ico("arrow-left")}</button>
-    <button id="more">다음 작품 <b>${projects[next].title}</b> ${ico("arrow-right")}</button></div>`;
-  drawIcons($("#detail"));
+  $(".detailTop").style.setProperty("--progress", 100*(position+1)/ids.length+"%");
+  $(".detailTop .sectionName").textContent = "/ " + group.title;
+  $(".detailTop .position").textContent = formatPosition(position+1)+" / "+formatPosition(ids.length);
+  const status = $(".copy small");
+  status.textContent = archived ? "아카이브" : developing.has(i) ? "개발 중" : "";
+  status.hidden = !status.textContent;
+  $("#project").textContent = project.title;
+  $(".copy p").textContent = project.story || project.desc;
+  const link = $(".copy .visit");
+  link.hidden = !links[i];
+  if (links[i]) {
+    link.href = links[i];
+    link.querySelector("span").textContent = i === 4 ? "네이버 블로그" : i < 4 ? "Google Play" : "사이트 방문";
+  } else link.removeAttribute("href");
+  $("#more b").textContent = projects[next].title;
   $("#previous").onclick = () => show(previous, -1);
   $("#more").onclick = () => show(next, 1);
+  exhibit.innerHTML = detailMedia(i);
   preparedId = i;
 }
 
-// 닫힌 팝업은 그리지 않고 선택한 작품의 요소만 준비합니다.
 function prepareFromEvent(e) {
   const row = e.target.closest(".row[data-id]");
   if (!row || dlg.open || closing || row.contains(e.relatedTarget)) return;
-  const id = +row.dataset.id;
-  if (preparedId !== id) prepareDetail(id);
+  prepareDetail(+row.dataset.id);
 }
 document.addEventListener("pointerover", prepareFromEvent);
 document.addEventListener("focusin", prepareFromEvent);
@@ -532,7 +553,7 @@ function show(i, direction = 0) {
   prepareDetail(i);
   detailSession = new AbortController();
   const {signal} = detailSession;
-  const video = $("#detail video");
+  const video = exhibit.querySelector("video");
   if (!dlg.open) {
     window.scrollTo({ top: scrollY, behavior: "instant" });
     document.documentElement.classList.add("locked");
@@ -542,18 +563,32 @@ function show(i, direction = 0) {
   }
   dlg.scrollTop = 0;
   if (dlg.dataset.type === "Apps")
-    signal.addEventListener("abort", appDust($(".exhibit")), {once:true});
-  expand(direction, origin);
+    signal.addEventListener("abort", appDust(exhibit), {once:true});
+  if (direction || reduced.matches) {
+    expand(direction, origin);
+  } else {
+    // 모달의 포커스와 레이아웃이 반영된 뒤 첫 합성을 시작합니다.
+    dlg.style.opacity = "0";
+    const opening = requestAnimationFrame(() => {
+      dlg.style.opacity = "";
+      expand(0, origin);
+    });
+    signal.addEventListener("abort", () => {
+      cancelAnimationFrame(opening);
+      dlg.style.opacity = "";
+    }, {once:true});
+  }
   if (video) playDetail(video, signal);
 }
 async function dismiss() {
   if (closing || !dlg.open) return;
   closing = true;
+  const unopened = dlg.style.opacity === "0";
   detailSession?.abort();
   // 빠르게 닫을 때 진입 모션과 닫기 모션이 겹치지 않게 현재 화면을 유지합니다.
   dlg.getAnimations({subtree:true}).forEach(animation => animation.pause());
   const fade = dlg.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: reduced.matches ? 0 : 185,
+    duration: reduced.matches || unopened ? 0 : 185,
     easing: "ease-out",
     fill: "forwards",
   });
@@ -561,8 +596,8 @@ async function dismiss() {
   dlg.close();
   stopDetail();
   fade.cancel();
-  dlg.getAnimations().forEach((a) => a.cancel());
-  $("#detail").replaceChildren();
+  dlg.getAnimations({subtree:true}).forEach((a) => a.cancel());
+  exhibit.replaceChildren();
   preparedId = null;
   source.focus({ preventScroll: true });
   document.documentElement.classList.remove("locked");
