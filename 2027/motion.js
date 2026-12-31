@@ -341,6 +341,25 @@ nextApp.onclick = () => moveApp(1);
 appStrip.addEventListener("scroll", updateApps, { passive: true });
 new ResizeObserver(updateApps).observe(appStrip);
 updateApps();
+// 전환 중에는 카드 표지를 다시 그리지 않도록 보이는 목록만 순차적으로 합성합니다.
+if (!reduced.matches) {
+  const covers = appSlides.map(row => row.querySelector(".frame"));
+  let timer;
+  const layers = new IntersectionObserver(([entry]) => {
+    clearTimeout(timer);
+    if (!entry.isIntersecting) {
+      for (const cover of covers) cover.style.removeProperty("will-change");
+      return;
+    }
+    function promote(i) {
+      if (dlg.open) return;
+      covers[i].style.willChange = "transform";
+      if (i + 1 < covers.length) timer = setTimeout(promote, 120, i + 1);
+    }
+    timer = setTimeout(promote, 160, 0);
+  });
+  layers.observe(appStrip);
+}
 drawIcons();
 
 function menu(open) {
