@@ -238,7 +238,7 @@ sup {
   margin: 14px 0 6px;
 }
 .archive p,
-dialog p {
+.project-page p {
   font: 16px/1.5 K;
   opacity: 0.76;
   word-break: keep-all;
@@ -1005,7 +1005,7 @@ html {
   overflow: hidden;
   scroll-behavior: auto;
 }
-dialog {
+.project-page {
   position: fixed;
   margin: 0;
   border: 0;
@@ -1020,19 +1020,16 @@ dialog {
   overscroll-behavior: contain;
   overflow-x: hidden;
 }
-dialog[data-type="Apps"] {
+.project-page[data-type="Apps"] {
   --bg: #f4f7ff;
   --line: #cdd6ef;
 }
-dialog[data-type="Web"] {
+.project-page[data-type="Web"] {
   --bg: #f3faf7;
   --line: #c9ded7;
   --accent: #006757;
 }
-dialog::backdrop {
-  background: transparent;
-}
-dialog[data-type="Lab"] {
+.project-page[data-type="Lab"] {
   --bg: #040a11;
   --ink: #fff3dc;
   --line: #29303a;
@@ -1120,7 +1117,7 @@ dialog[data-type="Lab"] {
   border-radius: 14px;
   border-image: var(--phone-shadow) 192 / 96px / 64px stretch;
 }
-dialog:not([data-type="Apps"]) .exhibit::before {
+.project-page:not([data-type="Apps"]) .exhibit::before {
   content:"";
   position:absolute;
   z-index:-1;
@@ -1130,7 +1127,7 @@ dialog:not([data-type="Apps"]) .exhibit::before {
   opacity:.36;
   mask-image:none;
 }
-dialog:not([data-type="Apps"]) article .frame {
+.project-page:not([data-type="Apps"]) article .frame {
   box-shadow:0 14px 28px #00132130,0 0 0 1px var(--line);
 }
 [data-type="Lab"] .exhibit::after {
@@ -1209,23 +1206,23 @@ article p {
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
-dialog:not([data-type="Lab"]) .copy p {
+.project-page:not([data-type="Lab"]) .copy p {
   max-width: 32em;
   text-wrap: pretty;
 }
 @media (max-height: 760px), (max-width: 840px) {
-  dialog:not([data-type="Lab"]) .copy p {
+  .project-page:not([data-type="Lab"]) .copy p {
     font-size: 15px;
     line-height: 1.55;
   }
 }
 @media (max-width: 840px) and (orientation: portrait) {
-  dialog:not([data-type="Lab"]) article .portrait {
+  .project-page:not([data-type="Lab"]) article .portrait {
     max-height: 39svh;
   }
 }
 @media (max-height: 560px), (min-width: 681px) and (max-width: 840px) and (max-height: 750px) {
-  dialog:not([data-type="Lab"]) .copy p {
+  .project-page:not([data-type="Lab"]) .copy p {
     font-size: 14px;
     line-height: 1.45;
   }
@@ -1576,3 +1573,7 @@ dialog:not([data-type="Lab"]) .copy p {
     font-size: 12px;
   }
 }
+a.row {text-align:left}
+.project-page {display:block;overflow-y:auto}
+.project-page #more {gap:16px}
+@media (max-width:840px) { .project-page #more {gap:9px} }

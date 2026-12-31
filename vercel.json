@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node -e \"const {cpSync}=require('node:fs'); cpSync('2027','dist',{recursive:true}); cpSync('admin','dist/admin',{recursive:true})\"",
+  "buildCommand": "node build-portfolio.cjs",
   "outputDirectory": "dist",
   "functions": {
     "api/supabase-keepalive.js": { "maxDuration": 60 }

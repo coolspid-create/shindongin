@@ -1,161 +1,3 @@
-const ico = (n, size = 20) =>
-  '<i data-lucide="' + n + '" width="' + size + '" height="' + size + '"></i>';
-const projects = {
-  0: {
-    title: "고요정원",
-    desc: "집중한 시간이 쌓일수록 나만의 정원이 자랍니다.",
-    story: "집중한 시간을 숫자로만 남기기 아쉬워서 정원을 키우는 타이머를 만들었습니다. 책을 읽거나 일에 몰입한 시간이 쌓이면 정원에 변화가 생깁니다.",
-    image: "garden-still.jpg",
-    clip: "garden",
-  },
-  2: {
-    title: "그냥쉴게요",
-    desc: "음악과 자연음을 골라 잠시 쉬어가는 휴식 앱.",
-    story: "잠깐 쉬는 동안에도 화면에서 눈을 떼기 어려울 때가 있습니다. 그냥쉴게요에서는 음악과 자연음을 고른 뒤 화면을 내려놓고 귀로만 쉴 수 있습니다.",
-    image: "rest-still.jpg",
-    clip: "rest",
-  },
-  3: {
-    title: "가족일정",
-    desc: "온 가족의 일정과 교육비를 한곳에서 관리하는 앱.",
-    story: "아이 학원 시간은 달력에, 교육비는 가계부에 따로 적다 보면 가족끼리 같은 내용을 여러 번 확인하게 됩니다. 가족일정은 온 가족의 일정과 교육비를 한곳에 모아 함께 보는 앱입니다.",
-    image: "family-still.jpg",
-    clip: "family",
-  },
-  4: {
-    title: "THIRTY FLOORS",
-    desc: "30층에 남은 딸을 찾아 올라가는 잠입 생존 게임.",
-    story: "30층에 남은 딸 하은이를 찾아 어두운 빌딩을 오르는 탑다운 잠입 공포 게임입니다. 한 번만 물려도 끝나는 상황에서, 헤드랜턴에 의지해 다음 계단을 찾습니다. 필요한 물건을 더 찾을지, 들키기 전에 떠날지 매 층에서 망설이게 만들고 싶었습니다.",
-    image: "floors-still.jpg",
-    clip: "floors",
-  },
-  6: {
-    title: "OTT FAIR",
-    desc: "한국어와 영어로 전하는 OTT 뉴스와 리뷰.",
-    story: "여러 OTT를 오가며 볼 작품을 고르는 시간을 줄이려고 만들었습니다. OTT FAIR는 신작 소식과 작품별 리뷰를 한국어와 영어로 전합니다.",
-    image: "ott.jpg",
-    clip: "ott",
-  },
-  5: {
-    title: "Insight Briefing",
-    desc: "하루의 주요 뉴스를 추려 전하는 아침 브리핑.",
-    story: "매일 여러 매체를 돌며 업계 뉴스를 찾는 시간을 줄이고 싶었습니다. 매일 오전 9시, AI가 지난 24시간 동안 나온 5개 산업의 주요 뉴스를 선별해 요약합니다. ‘브리핑 구독하기’에서 관심 업종을 고르면 텔레그램으로도 받아볼 수 있습니다.",
-    image: "brief.jpg",
-    clip: "brief",
-  },
-  7: {
-    title: "오늘의 공공리포트",
-    desc: "매일 만나는 공공 부문 리포트.",
-    story: "기관마다 흩어진 정책 자료를 한곳에서 읽으려고 만들었습니다. 정부·국회·공공 연구기관의 보고서와 보도자료를 주제별로 살펴보고, 지난 발행본도 날짜별로 찾아볼 수 있습니다. 매일 발행되는 리포트는 텔레그램으로도 받아볼 수 있습니다.",
-    image: "report.jpg",
-    clip: "report",
-  },
-  8: {
-    title: "Now KC",
-    desc: "KC 인증 현황을 한눈에 보는 데이터 서비스.",
-    story: "KC 인증 현황을 파악하려고 여러 자료에서 숫자를 옮겨 적는 수고를 줄이고 싶었습니다. Now KC는 제품안전과 태양광 분야의 데이터를 모아 통계로 보여주는 서비스입니다.",
-    image: "kc.jpg",
-    clip: "kc",
-  },
-  11: {
-    title: "WRECKLING",
-    desc: "도시를 부수며 전진하는 3D 액션 게임.",
-    story: "건물이 길을 막으면 돌아가는 대신 통째로 부수며 전진할 수 있는 액션을 만들고 싶었습니다. 변신한 레클링으로 외계 병력을 뚫고 나가며 서로 다른 분파의 기술을 연달아 쓰고, 적이 몰려들면 칼날 필살기로 길을 엽니다.",
-    image: "wreck-v4-still.jpg",
-    clip: "wreck-v4",
-  },
-  1: {
-    title: "DEADFALL MOON",
-    desc: "달이 깨진 뒤 살아남은 사람들의 이야기를 담은 액션 게임.",
-    story: "달이 깨진 뒤, 오언은 빨간 목도리를 두른 목양견과 함께 감염자 사이를 헤쳐 나갑니다. 동료가 적의 시선을 끄는 짧은 순간을 어떻게 쓸지가 중요합니다. 조용히 지나갈지, 장작도끼를 들고 맞설지 직접 결정합니다.",
-    image: "dead.jpg",
-    clip: "dead",
-  },
-  12: {
-    title: "픽셀 틸트로터",
-    desc: "틸트로터를 조종하고 지상 분대를 지휘하는 게임.",
-    story: "하늘에서 내려다본 전황과 땅 위 분대의 위기를 한 화면에서 느끼도록 만든 픽셀 액션 게임입니다. 틸트로터를 직접 몰며 지상 분대를 지휘하고, 몰려오는 적의 방향을 읽어 폭격할 지점과 타이밍을 고릅니다.",
-    image: "tilt-v2-still.jpg",
-    clip: "tilt-v2",
-  },
-  13: {
-    title: "알쓸여지도",
-    desc: "지역별 여행 정보와 혜택을 모은 지도.",
-    story: "여행 계획을 세울 때 주변 혜택까지 미리 챙길 수 있도록 만들었습니다. 알쓸여지도는 가고 싶은 지역의 여행 정보와 혜택을 지도에서 함께 찾아보는 서비스입니다.",
-    image: "map-still.jpg",
-    clip: "map",
-  },
-  14: {
-    title: "포켓몬 태그스타",
-    desc: "태그스타 1탄의 상성 및 능력치 추천 도구.",
-    story: "보스가 나타났을 때 가진 카드 중 어떤 카드가 유리한지 바로 알고 싶었습니다. 태그스타 1탄 73장 중 보유 카드를 등록하고 상대를 지정하면 타입 상성과 능력치를 비교해 추천 순위와 이유를 보여줍니다.",
-    image: "tagstar-v2-still.jpg",
-    clip: "tagstar-v2",
-  },
-  16: {
-    title: "Dancing With Zombies",
-    desc: "17번 국도에서 보급품을 찾고 거점을 지키는 생존 게임.",
-    story: "17번 국도를 따라 보급품을 찾고 거점을 지키는 생존 게임입니다. 더 멀리 나가면 필요한 물자를 찾을 기회가 늘지만, 그만큼 돌아올 길도 길어집니다. 언제 수색을 멈추고 돌아설지가 중요한 선택입니다.",
-    image: "38b.jpg",
-  },
-  17: {
-    title: "RESCUE",
-    desc: "딸의 무전을 따라 건물을 한 층씩 오르는 잠입 구조 게임.",
-    story: "무전기 너머 딸의 목소리를 따라 건물을 수색하는 구조 게임입니다. 복도에서 들리는 발소리와 유리 깨지는 소리로 위험을 가늠하고, 숨어 지나갈지 직접 싸울지 결정합니다. 소리만으로도 다음 방을 열기 전 긴장감을 느끼도록 만들었습니다.",
-    image: "42f9.jpg",
-    clip: "rescue",
-  },
-  18: {
-    title: "동네콕",
-    desc: "다시 가고 싶은 곳을 모아두는 장소 다이어리.",
-    story: "마음에 들었던 가게를 다시 찾으려고 사진첩과 대화 기록을 뒤질 필요가 없도록 만들었습니다. 다시 찾고 싶은 장소를 모아두는 나만의 장소 다이어리입니다.",
-    image: "5list.jpg",
-  },
-  19: {
-    title: "RunningPass",
-    desc: "러너가 직접 달려 본 길을 공유하는 지도.",
-    story: "지도만 보고는 처음 가는 길이 달리기 좋은지 알기 어렵습니다. 러너들이 직접 달려 본 길을 지도에 공유해 다른 사람의 경험을 바탕으로 코스를 고를 수 있게 했습니다.",
-    image: "6list.jpg",
-  },
-  20: {
-    title: "사진책갈피",
-    desc: "가족사진을 엮어 인쇄용 앨범을 만드는 앱.",
-    story: "휴대폰에 쌓여만 가는 가족사진을 함께 펼쳐 보고 싶었습니다. 사진책갈피는 간직하고 싶은 사진을 골라 인쇄용 앨범으로 엮는 앱입니다.",
-    image: "7.png",
-  },
-  21: {
-    title: "청소해요",
-    desc: "사진으로 청소할 곳을 진단하고 오염과 재질에 맞는 청소법을 찾는 앱.",
-    story: "같은 얼룩도 바닥에 생겼을 때와 옷에 묻었을 때 청소법이 다릅니다. 어디서부터 찾아볼지 막막할 때 사진으로 오염과 재질을 살펴보고 알맞은 청소법을 찾도록 만들었습니다.",
-    image: "clean-still.jpg",
-    clip: "clean",
-  },
-  22: {
-    title: "태양광 안전 저널",
-    desc: "태양광 정책과 안전 기준을 다루는 저널.",
-    story: "태양광 정책과 안전 기준을 따로 찾아봐야 하는 번거로움을 줄이기 위해 두 주제를 한곳에서 다루는 저널을 만들었습니다.",
-    image: "13a.jpg",
-  },
-  24: {
-    title: "AutoShorts",
-    desc: "쇼츠 기획부터 영상 제작까지 이어지는 자동화 도구.",
-    story: "짧은 영상 하나에도 기획부터 제작까지 여러 도구가 필요합니다. AutoShorts는 쇼츠 기획에서 영상 제작까지의 작업을 연결해 반복 단계를 자동화하는 도구입니다.",
-    image: "15a.jpg",
-  },
-};
-const groups = [
-  { id: "Apps", title: "Apps", ids: [0, 2, 3], archive: [21, 18, 19, 20] },
-  { id: "Web", title: "Web", ids: [6, 5, 7, 8, 13, 14], archive: [22, 24] },
-  { id: "Lab", title: "Games", ids: [11, 1, 12, 4], archive: [16, 17] },
-];
-const developing = new Set([11, 1, 12, 13, 14]);
-function media(i) {
-  const { title, image, clip } = projects[i];
-  const layout = portrait.has(i) ? "portrait" : "";
-  return `<div class="frame img${i} ${layout}" data-clip="${clip || ""}"><img alt="${title}" src="media/${image}"></div>`;
-}
-const arrow = ico("arrow-up-right");
-
 const $ = (s) => document.querySelector(s);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 if (reduced.matches) $(".foot a").href = "#Apps";
@@ -165,31 +7,13 @@ $(".mark").innerHTML = Array.from(
   (_, i) => '<i style="transform:rotate(' + i * 30 + 'deg)"></i>',
 ).join("");
 
-const storePage = "https://play.google.com/store/apps/details?id=";
-const links = {
-  0: storePage + "dev.chagok.garden",
-  2: storePage + "dev.takearest.app",
-  3: storePage + "com.coolspid.familyxscheduler",
-  5: "https://www.ibrief.kr",
-  6: "https://www.ottfair.com",
-  7: "https://daily-report-web-silk.vercel.app",
-  8: "https://now-kc.vercel.app",
-  4: "https://blog.naver.com/coolspid/224534498641",
-  14: "https://pocket-ivory.vercel.app",
-};
-const portrait = new Set([0, 2, 3, 21]);
-function detailMedia(i) {
-  const { title, clip } = projects[i];
-  if (!clip) return media(i);
-  return `<div class="frame video ${portrait.has(i) ? "portrait" : ""}"><video aria-label="${title}" muted playsinline loop preload="auto" poster="media/${clip}-still.jpg" data-src="media/${clip}.mp4"></video></div>`;
-}
 function row(i, archived = false) {
   const { title, desc, clip } = projects[i];
   const status = developing.has(i) ? '<small>개발 중</small>' : "";
   const content = archived
     ? `${media(i)}<b>${title}</b><p>${desc}</p>`
     : `${media(i)}<span class="meta"><b>${title}</b>${status}${clip ? ico("circle-play", 21) : arrow}</span>`;
-  return `<button class="row" data-id="${i}">${content}</button>`;
+  return `<a href="${paths[i]}" class="row" data-id="${i}">${content}</a>`;
 }
 groups.forEach(({ id, title, ids, archive }) => {
   const section = $("#" + id);
@@ -341,25 +165,6 @@ nextApp.onclick = () => moveApp(1);
 appStrip.addEventListener("scroll", updateApps, { passive: true });
 new ResizeObserver(updateApps).observe(appStrip);
 updateApps();
-// 전환 중에는 카드 표지를 다시 그리지 않도록 보이는 목록만 순차적으로 합성합니다.
-if (!reduced.matches) {
-  const covers = appSlides.map(row => row.querySelector(".frame"));
-  let timer;
-  const layers = new IntersectionObserver(([entry]) => {
-    clearTimeout(timer);
-    if (!entry.isIntersecting) {
-      for (const cover of covers) cover.style.removeProperty("will-change");
-      return;
-    }
-    function promote(i) {
-      if (dlg.open) return;
-      covers[i].style.willChange = "transform";
-      if (i + 1 < covers.length) timer = setTimeout(promote, 120, i + 1);
-    }
-    timer = setTimeout(promote, 160, 0);
-  });
-  layers.observe(appStrip);
-}
 drawIcons();
 
 function menu(open) {
@@ -370,292 +175,62 @@ $("#menu").onclick = () => menu(!$("header").classList.contains("open"));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") menu(false);
 });
-const dlg = $("dialog");
-// 기존 14px 모서리와 32px 그림자를 작은 타일에 한 번 그립니다.
-function phoneShadow() {
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = 512;
-  const ctx = tile.getContext("2d", {willReadFrequently:true});
-  if (!ctx?.roundRect) return;
-  ctx.scale(2,2);
-  ctx.roundRect(64,64,128,128,14);
-  ctx.shadowColor = "#09296430";
-  ctx.shadowBlur = 64;
-  ctx.shadowOffsetY = 24;
-  ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.fill();
-  dlg.style.setProperty("--phone-shadow", "url("+tile.toDataURL()+")");
-}
-phoneShadow();
-let source,
-  closing = false;
-function expand(direction, start) {
-  if (reduced.matches) return;
-  const frame = $("article .frame");
-  const rect = frame.getBoundingClientRect();
-  const ease = "cubic-bezier(.19,.86,.22,1)";
-  const enter = (el, from, duration, delay = 0) => {
-    el.getAnimations().forEach(animation => animation.cancel());
-    return el.animate([from, {opacity: 1, transform: "none"}],
-      {duration, delay, easing: ease, fill: "backwards"});
-  };
-  if (!direction && dlg.dataset.type === "Apps") {
-    // 전체 화면 마스크 대신 선택한 카드와 상세 내용을 독립적으로 펼칩니다.
-    const dx = start.left + start.width/2 - rect.left - rect.width/2;
-    const dy = start.top + start.height/2 - rect.top - rect.height/2;
-    const scale = Math.min(1, start.height / rect.height);
-    enter(dlg, {opacity:0}, 240);
-    enter($(".copy"), {opacity:0, transform:"translateY(32px)"}, 320, 120);
-    enter($(".pager"), {opacity:0, transform:"translateY(16px)"}, 250, 180);
-    return enter(frame, {transform:`translate(${dx}px,${dy}px) scale(${scale})`}, 460);
-  }
-  if (!direction) {
-    const x = Math.max(0, Math.min(innerWidth, start.left + start.width/2));
-    const y = Math.max(0, Math.min(innerHeight, start.top + start.height/2));
-    const opening = {
-      Web: ["inset("+y+"px 0 "+(innerHeight-y)+"px)", "inset(0px 0 0px)"],
-      Lab: ["polygon(0 100%,0 100%,100% 0,100% 0)", "polygon(0 0,0 200%,100% 100%,100% -100%)"],
-    };
-    dlg.animate({clipPath: opening[dlg.dataset.type]}, {duration: 610, easing: "cubic-bezier(.6,0,.12,1)"});
-    const dx = x-rect.left-rect.width/2, dy = y-rect.top-rect.height/2;
-    const zoom = Math.min(1,start.height/rect.height);
-    enter(frame, {transform: "translate("+dx+"px,"+dy+"px) scale("+zoom+")"}, 670, 65);
-  } else {
-    enter(frame, {opacity:0, transform:"translateX("+direction*12+"%) scale(.86)"}, 490);
-  }
-  const delay = direction ? 0 : 220;
-  enter($(".exhibit"), {opacity:0, transform:"scale(.91)"}, 530, 70);
-  detail.querySelectorAll(".copy > :not([hidden]), #more").forEach((el,i) =>
-    enter(el, {opacity:0, transform:"translateY(22px)"}, 450, delay+i*55));
-}
-let detailSession;
-function appDust(host) {
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  host.prepend(canvas);
-  const ctx = canvas.getContext("2d");
-  let frame, width, height, dust;
-  function paint(t) {
-    ctx.clearRect(0,0,width,height);
-    const phase = t * .00026;
-    for (const p of dust) {
-      const a = p.angle + phase*p.speed;
-      const r = p.radius + .065*Math.sin(3*a + phase + p.band);
-      const x = width*(.5 + .5*r*Math.cos(a));
-      const y = height*(.5 + .5*r*Math.sin(a));
-      // 타원 마스크와 같은 반경으로 가장자리의 투명도만 계산합니다.
-      const fade = clamp((1-r)/.24);
-      ctx.globalAlpha = fade*p.alpha*(.73 + .27*Math.sin(p.angle*9 + phase*6));
-      if (p.flare) sparkle(ctx,x,y,p.size*2.7);
-      else ctx.fillRect(x,y,p.size,p.size);
-    }
-    if (!reduced.matches) frame = requestAnimationFrame(paint);
-  }
-  function resize() {
-    cancelAnimationFrame(frame);
-    width = host.clientWidth;
-    height = host.clientHeight;
-    const scale = Math.min(devicePixelRatio,1.5);
-    canvas.width = width*scale;
-    canvas.height = height*scale;
-    ctx.scale(scale,scale);
-    ctx.fillStyle = "#255cff";
-    const count = Math.min(2100, Math.round(width*height/190));
-    dust = Array.from({length:count}, (_,i) => ({
-      angle:Math.random()*tau, band:i%3*2,
-      radius:.46 + i%3*.135 + (Math.random()+Math.random()-1)*.28,
-      alpha:.28 + Math.random()*.62, speed:.55 + Math.random()*.66,
-      size:1.1 + Math.random()**3*(width<460 ? 1.45 : 2), flare:i%49===0,
-    }));
-    paint(performance.now());
-  }
-  const observer = new ResizeObserver(resize);
-  // 전시 영역이 투명한 첫 70ms에는 전체 화면 마스크 합성을 먼저 처리합니다.
-  const start = setTimeout(() => observer.observe(host), reduced.matches ? 0 : 65);
-  reduced.addEventListener("change",resize);
-  return () => {
-    clearTimeout(start);
-    observer.disconnect();
-    reduced.removeEventListener("change",resize);
-    cancelAnimationFrame(frame);
-  };
-}
-function stopDetail() {
-  detailSession?.abort();
-  detailSession = null;
-  $("#detail video")?.pause();
-}
-// 대화상자의 공통 구조와 아이콘은 유지하고 작품별 정보만 교체합니다.
-const detail = $("#detail");
-detail.innerHTML = `
-  <div class="detailTop">
-    <strong>${$(".mark").outerHTML}ShinDI</strong><span class="sectionName"></span>
-    <span class="position"></span>
-  </div>
-  <article>
-    <div class="exhibit"></div>
-    <div class="copy">
-      <small></small><h2 id="project" tabindex="-1"></h2><p></p>
-      <a class="visit" target="_blank" rel="noopener"><span></span>${arrow}</a>
-    </div>
-  </article>
-  <div class="pager">
-    <button id="previous" aria-label="이전 작품" title="이전 작품">${ico("arrow-left")}</button>
-    <button id="more">다음 작품 <b></b> ${ico("arrow-right")}</button>
-  </div>`;
-drawIcons(detail);
-const exhibit = $(".exhibit");
-const formatPosition = n => String(n).padStart(2,"0");
-let preparedId = null;
-function prepareDetail(i) {
-  if (preparedId === i) return;
-  const project = projects[i];
-  const group = groups.find(g => g.ids.includes(i) || g.archive.includes(i));
-  const archived = group.archive.includes(i);
-  const ids = archived ? group.archive : group.ids;
-  const position = ids.indexOf(i);
-  const next = ids[(position + 1) % ids.length];
-  const previous = ids[(position + ids.length - 1) % ids.length];
-  dlg.dataset.type = group.id;
-  $(".detailTop").style.setProperty("--progress", 100*(position+1)/ids.length+"%");
-  $(".detailTop .sectionName").textContent = "/ " + group.title;
-  $(".detailTop .position").textContent = formatPosition(position+1)+" / "+formatPosition(ids.length);
-  const status = $(".copy small");
-  status.textContent = archived ? "아카이브" : developing.has(i) ? "개발 중" : "";
-  status.hidden = !status.textContent;
-  $("#project").textContent = project.title;
-  $(".copy p").textContent = project.story || project.desc;
-  const link = $(".copy .visit");
-  link.hidden = !links[i];
-  if (links[i]) {
-    link.href = links[i];
-    link.querySelector("span").textContent = i === 4 ? "네이버 블로그" : i < 4 ? "Google Play" : "사이트 방문";
-  } else link.removeAttribute("href");
-  $("#more b").textContent = projects[next].title;
-  $("#previous").onclick = () => show(previous, -1);
-  $("#more").onclick = () => show(next, 1);
-  exhibit.innerHTML = detailMedia(i);
-  preparedId = i;
-}
 
-function prepareFromEvent(e) {
-  const row = e.target.closest(".row[data-id]");
-  if (!row || dlg.open || closing || row.contains(e.relatedTarget)) return;
-  prepareDetail(+row.dataset.id);
+const hints = new Map();
+function prepareRoute(row) {
+  if (!row || navigator.connection?.saveData || hints.has(row.href)) return;
+  const project = projects[row.dataset.id];
+  const poster = new Image();
+  poster.src = "media/" + (project.clip ? project.clip+"-still.jpg" : project.image);
+  poster.decode().catch(() => {});
+  const hint = document.createElement("link");
+  hint.rel = "prefetch";
+  hint.as = "document";
+  hint.href = row.href;
+  document.head.append(hint);
+  hints.set(row.href, {hint, poster});
+  if (hints.size > 2) {
+    const first = hints.keys().next().value;
+    hints.get(first).hint.remove();
+    hints.delete(first);
+  }
 }
-document.addEventListener("pointerover", prepareFromEvent);
-document.addEventListener("focusin", prepareFromEvent);
+for (const type of ["pointerover","focusin","pointerdown"]) {
+  document.addEventListener(type, e => prepareRoute(e.target.closest("a.row")));
+}
+const candidates = new IntersectionObserver(entries => {
+  const visible = entries.filter(e => e.isIntersecting);
+  if (visible.length) prepareRoute(visible[0].target);
+}, {threshold:.35});
+for (const row of document.querySelectorAll(".rows .row:first-child")) candidates.observe(row);
 
-function playDetail(video, signal, opening) {
-  // 표지가 펼쳐지는 동안 파일을 받아 두고 디코더와 화면 합성의 시작을 분리합니다.
-  const enable = () => { if (!signal.aborted) video.controls = true; };
-  const play = () => {
-    if (!signal.aborted) video.play().catch(enable);
-  };
-  if (reduced.matches) {
-    video.src = video.dataset.src;
-    enable();
-    play();
-    return;
-  }
-  video.tabIndex = 0;
-  for (const event of ["pointermove", "pointerdown", "focus", "error", "pause"])
-    video.addEventListener(event, enable, { once: true, signal });
-  if (opening) {
-    // 카드 이동 중에는 표지만 유지하고 실제 전환이 끝난 뒤 플레이어를 시작합니다.
-    const start = () => {
-      if (signal.aborted || video.hasAttribute("src")) return;
-      video.src = video.dataset.src;
-      play();
-    };
-    opening.addEventListener("finish", start, {once:true, signal});
-    video.addEventListener("pointerdown", start, {once:true, signal});
-    video.addEventListener("focus", start, {once:true, signal});
-    return;
-  }
-  // src 지정만으로도 영상 처리가 시작되므로 첫 합성이 끝날 시간을 둡니다.
-  const loadTimer = setTimeout(() => { video.src = video.dataset.src; }, 160);
-  const playTimer = setTimeout(play, 300);
-  video.addEventListener("play", () => clearTimeout(playTimer), {once:true, signal});
-  signal.addEventListener("abort", () => {
-    clearTimeout(loadTimer);
-    clearTimeout(playTimer);
-  }, {once:true});
-}
-
-function show(i, direction = 0) {
-  if (closing) return;
-  const origin = direction ? null : source.querySelector(".frame").getBoundingClientRect();
-  stopDetail();
-  prepareDetail(i);
-  detailSession = new AbortController();
-  const {signal} = detailSession;
-  const video = exhibit.querySelector("video");
-  if (!dlg.open) {
-    window.scrollTo({ top: scrollY, behavior: "instant" });
-    document.documentElement.classList.add("locked");
-    dlg.showModal();
-  } else {
-    $("#project").focus({ preventScroll: true });
-  }
-  dlg.scrollTop = 0;
-  if (dlg.dataset.type === "Apps")
-    signal.addEventListener("abort", appDust(exhibit), {once:true});
-  if (direction || reduced.matches) {
-    expand(direction, origin);
-    if (video) playDetail(video, signal);
-  } else {
-    // 모달의 포커스와 레이아웃이 반영된 뒤 첫 합성을 시작합니다.
-    dlg.style.opacity = "0";
-    const opening = requestAnimationFrame(() => {
-      dlg.style.opacity = "";
-      const transition = expand(0, origin);
-      if (video) playDetail(video, signal, transition);
-    });
-    signal.addEventListener("abort", () => {
-      cancelAnimationFrame(opening);
-      dlg.style.opacity = "";
-    }, {once:true});
-  }
-}
-async function dismiss() {
-  if (closing || !dlg.open) return;
-  closing = true;
-  const unopened = dlg.style.opacity === "0";
-  detailSession?.abort();
-  // 빠르게 닫을 때 진입 모션과 닫기 모션이 겹치지 않게 현재 화면을 유지합니다.
-  dlg.getAnimations({subtree:true}).forEach(animation => animation.pause());
-  const fade = dlg.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: reduced.matches || unopened ? 0 : 185,
-    easing: "ease-out",
-    fill: "forwards",
-  });
-  await fade.finished;
-  dlg.close();
-  stopDetail();
-  fade.cancel();
-  dlg.getAnimations({subtree:true}).forEach((a) => a.cancel());
-  exhibit.replaceChildren();
-  preparedId = null;
-  source.focus({ preventScroll: true });
-  document.documentElement.classList.remove("locked");
-  closing = false;
-  queue();
-}
-dlg.oncancel = (e) => {
-  e.preventDefault();
-  dismiss();
-};
-$("#close").onclick = dismiss;
-document.addEventListener("click", (e) => {
+document.addEventListener("click", e => {
   if (!e.target.closest("#menu")) menu(false);
-  const btn = e.target.closest("[data-id]");
-  if (btn) {
-    source = btn;
-    show(+btn.dataset.id);
-  }
+  const row = e.target.closest("a.row");
+  if (!row || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+  const box = row.querySelector(".frame").getBoundingClientRect();
+  history.scrollRestoration = "manual";
+  history.replaceState({...history.state, portfolio:{
+    id:row.dataset.id, y:scrollY, left:appStrip.scrollLeft,
+    archives:Array.from(document.querySelectorAll("details[open]"), el=>el.closest(".index").id)
+  }}, "");
+  try {
+    sessionStorage.setItem("portfolio-entry", JSON.stringify({
+      path:row.pathname, from:location.href, box:box.toJSON(), time:Date.now()
+    }));
+  } catch {}
+});
+window.addEventListener("pageshow", e => {
+  const state = history.state?.portfolio;
+  if (!state) return;
+  history.replaceState({...history.state, portfolio:null}, "");
+  history.scrollRestoration = "auto";
+  for (const id of state.archives) document.querySelector("#"+id+" details").open = true;
+  document.fonts.ready.then(() => requestAnimationFrame(() => {
+    appStrip.scrollTo({left:state.left,behavior:"instant"});
+    scrollTo({top:state.y,behavior:"instant"});
+    document.querySelector('[data-id="'+state.id+'"]')?.focus({preventScroll:true});
+  }));
 });
 if ($("time")) {
   const clock = () => {
@@ -1222,10 +797,6 @@ function transition(t, p) {
   }
 }
 function draw(t) {
-  if (dlg.open) {
-    frameId = 0;
-    return;
-  }
   const y = window.scrollY,
     vh = innerHeight,
     box = cross.getBoundingClientRect();
