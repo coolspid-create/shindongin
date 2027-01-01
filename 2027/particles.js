@@ -1,7 +1,7 @@
 // 첫 화면과 Contact는 동시에 보이지 않으므로 입자 전용 버퍼 하나를 공유합니다.
-function createParticleBatch() {
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
+function createParticleBatch(surface) {
+  const canvas = surface || document.createElement("canvas");
+  if (!surface) canvas.setAttribute("aria-hidden", "true");
   const gl = canvas.getContext("webgl2", {
     alpha: true, antialias: false, depth: false, stencil: false,
   });
@@ -56,7 +56,9 @@ function createParticleBatch() {
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const palette = new Map();
   let data, used = 0, scale;
-  canvas.addEventListener("webglcontextlost", () => canvas.remove());
+  canvas.addEventListener("webglcontextlost", () => {
+    if (!surface) canvas.remove();
+  });
   return {
     resize(count) {
       data = new Float32Array(Math.max(count, 32 * 120 * 6) * 8);
@@ -65,7 +67,7 @@ function createParticleBatch() {
     begin(ctx, width, height) {
       if (gl.isContextLost()) return false;
       const base = ctx.canvas;
-      if (canvas.previousElementSibling !== base) base.after(canvas);
+      if (!surface && canvas.previousElementSibling !== base) base.after(canvas);
       if (canvas.width !== base.width || canvas.height !== base.height) {
         canvas.width = base.width;
         canvas.height = base.height;
