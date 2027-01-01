@@ -71,17 +71,28 @@ async function cacheCover(pane) {
   }
   const web = pane.closest(".web") !== null;
   const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const output = canvas.getContext("bitmaprenderer");
+  if (!output || !window.OffscreenCanvas) return;
+  const surface = new OffscreenCanvas(1, 1);
+  const ctx = surface.getContext("2d", { willReadFrequently: true });
   if (!ctx?.roundRect) return;
   canvas.setAttribute("aria-hidden", "true");
   pane.prepend(canvas);
+  function publish() {
+    const bitmap = surface.transferToImageBitmap();
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    output.transferFromImageBitmap(bitmap);
+    pane.classList.add("cached-frame");
+    surface.width = 1;
+  }
   const resize = () => {
     const width = pane.offsetWidth, height = pane.offsetHeight;
     if (!image.naturalWidth || width <= 32 || height <= 32) return;
     const scale = Math.min(2, devicePixelRatio);
     const pad = 100;
-    canvas.width = (width + pad*2)*scale;
-    canvas.height = (height + pad*2)*scale;
+    surface.width = (width + pad*2)*scale;
+    surface.height = (height + pad*2)*scale;
     ctx.scale(scale, scale);
     ctx.translate(pad, pad);
     const rx = web ? 8 : width*.07, ry = web ? 8 : height*.04;
@@ -103,7 +114,7 @@ async function cacheCover(pane) {
         ctx.arc(12.5 + i*9, 10.5, 2.5, 0, Math.PI*2);
         ctx.fill();
       });
-      pane.classList.add("cached-frame");
+      publish();
       return;
     }
     ctx.globalCompositeOperation = "destination-out";
@@ -118,7 +129,7 @@ async function cacheCover(pane) {
     ctx.roundRect(2, 2, width-4, height-4, {x:rx-2, y:ry-2});
     ctx.clip();
     ctx.drawImage(image, 2, 2, width-4, height-4);
-    pane.classList.add("cached-frame");
+    publish();
   };
   // 첫 관찰 때도 콜백이 실행되므로 디코딩 직후 별도로 그리지 않습니다.
   new ResizeObserver(resize).observe(pane);
@@ -136,6 +147,31 @@ const appStrip = $("#Apps .rows");
 const appSlides = [...appStrip.children];
 // 목록 진입 전에 한 장씩 디코딩한 뒤 합성 레이어를 준비합니다.
 const tablet = matchMedia("(min-width: 741px) and (max-width: 1440px) and (min-height: 700px) and (max-height: 1440px) and (min-resolution: 2dppx)");
+// 목록의 첫 노출 시 원본 디코딩과 축소를 반복하지 않도록 표시 크기로 준비합니다.
+async function preparePoster(image) {
+  if (!window.createImageBitmap || !image.naturalWidth) return;
+  const frame = image.parentElement;
+  const width = frame.clientWidth, height = frame.clientHeight;
+  if (!width || !height) return;
+  const scale = Math.min(1, devicePixelRatio * Math.max(
+    width / image.naturalWidth, height / image.naturalHeight));
+  const target = Math.ceil(image.naturalWidth * scale);
+  const canvas = frame.querySelector("canvas") || document.createElement("canvas");
+  if (canvas.width === target && canvas.isConnected) return;
+  const output = canvas.getContext("bitmaprenderer");
+  if (!output) return;
+  const bitmap = await createImageBitmap(image, {resizeWidth:target, resizeQuality:"high"});
+  if (width !== frame.clientWidth || height !== frame.clientHeight) {
+    bitmap.close();
+    return;
+  }
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.setAttribute("aria-hidden", "true");
+  output.transferFromImageBitmap(bitmap);
+  if (!canvas.isConnected) frame.append(canvas);
+  frame.classList.add("ready-poster");
+}
 function prepareStrip(strip) {
   const slides = [...strip.children];
   let generation = 0;
@@ -148,7 +184,9 @@ function prepareStrip(strip) {
     async function prepareSlides() {
       for (const slide of slides) {
         if (token !== generation) return;
-        await slide.querySelector("img").decode().catch(() => {});
+        const image = slide.querySelector("img");
+        await image.decode().catch(() => {});
+        if (strip.closest("#Work")) await preparePoster(image).catch(() => {});
         if (token !== generation) return;
         slide.style.willChange = "transform, opacity";
         await new Promise(requestAnimationFrame);
@@ -156,6 +194,13 @@ function prepareStrip(strip) {
     }
     prepareSlides();
   }, {rootMargin: "150% 0px"}).observe(strip);
+  if (strip.closest("#Work")) {
+    new ResizeObserver(() => {
+      for (const img of strip.querySelectorAll(".ready-poster img")) {
+        preparePoster(img).catch(() => img.parentElement.classList.remove("ready-poster"));
+      }
+    }).observe(strip);
+  }
 }
 if (!reduced.matches) {
   prepareStrip(appStrip);

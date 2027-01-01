@@ -212,7 +212,14 @@ h2 {
   object-fit: cover;
   transition: transform 0.45s;
 }
-.row:hover img {
+.ready-poster img {opacity:0}
+.frame.ready-poster canvas {
+  z-index:0;
+  object-fit:cover;
+  object-position:top;
+  transition:transform .45s;
+}
+.row:hover img, .row:hover .ready-poster canvas {
   transform: scale(1.02);
 }
 .meta {
