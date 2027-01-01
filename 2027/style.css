@@ -1476,10 +1476,13 @@ article p {
 .scene::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 auto 0 0;
+  width: 2px;
   pointer-events: none;
   background: linear-gradient(transparent 28%, var(--paper) 98%);
-  transform: translateY(var(--wash, 100%));
+  transform-origin: left center;
+  transform: translateY(var(--wash, 100%)) scaleX(var(--wash-width, 1));
+  will-change: transform;
 }
 .scene .topline {
   position: absolute;
@@ -1511,7 +1514,7 @@ article p {
   box-shadow: 0 20px 50px #05153b38;
   border: 2px solid #ffffffa6;
 }
-.apps .spread > div {
+.chapter .spread > div {
   will-change: transform, opacity;
 }
 .apps .cached-frame {
@@ -1787,10 +1790,14 @@ a.row {text-align:left}
 .show-strip button svg {fill:currentColor;margin-left:2px}
 .show-strip button:hover span {background:#d43730}
 .show-strip button:hover img {transform:scale(1.035)}
-.on-air .show-strip button {animation:show-in .7s calc(.14s + var(--order)*.11s) cubic-bezier(.2,.8,.2,1) backwards}
+.show-cover {position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#19212c}
+.on-air .show-strip button {background:transparent;animation:show-in .7s calc(.14s + var(--order)*.11s) cubic-bezier(.2,.8,.2,1) backwards}
+.on-air .show-cover {animation:show-cover-in .7s calc(.14s + var(--order)*.11s) cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes show-in {
-  from {opacity:0;transform:translateY(60px);clip-path:inset(0 0 60% 0)}
-  to {opacity:1;transform:none;clip-path:inset(0)}
+  from {opacity:0;transform:translateY(calc(60px - 60%))}
+}
+@keyframes show-cover-in {
+  from {transform:translateY(60%)}
 }
 #screen {
   /* 팝업 높이에서 제목과 하단 링크를 제외한 공간에 영상을 맞춥니다. */

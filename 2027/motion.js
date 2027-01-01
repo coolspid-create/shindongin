@@ -134,28 +134,33 @@ if (!reduced.matches) {
 }
 const appStrip = $("#Apps .rows");
 const appSlides = [...appStrip.children];
-// 태블릿에서 목록 진입 직전에 표지가 한꺼번에 합성되지 않도록 분산합니다.
+// 목록 진입 전에 한 장씩 디코딩한 뒤 합성 레이어를 준비합니다.
 const tablet = matchMedia("(min-width: 741px) and (max-width: 1440px) and (min-height: 700px) and (max-height: 1440px) and (min-resolution: 2dppx)");
 function prepareStrip(strip) {
   const slides = [...strip.children];
-  let next;
+  let generation = 0;
   new IntersectionObserver(([entry]) => {
-    cancelAnimationFrame(next);
-    if (!entry.isIntersecting || !tablet.matches) {
+    const token = ++generation;
+    if (!entry.isIntersecting) {
       slides.forEach(row => row.style.removeProperty("will-change"));
       return;
     }
-    let i = 0;
-    function prepareSlide() {
-      slides[i++].style.willChange = "transform, opacity";
-      if (i < slides.length) next = requestAnimationFrame(prepareSlide);
+    async function prepareSlides() {
+      for (const slide of slides) {
+        if (token !== generation) return;
+        await slide.querySelector("img").decode().catch(() => {});
+        if (token !== generation) return;
+        slide.style.willChange = "transform, opacity";
+        await new Promise(requestAnimationFrame);
+      }
     }
-    if (slides.length) next = requestAnimationFrame(prepareSlide);
-  }, {rootMargin: "100% 0px"}).observe(strip);
+    prepareSlides();
+  }, {rootMargin: "150% 0px"}).observe(strip);
 }
 if (!reduced.matches) {
   prepareStrip(appStrip);
   prepareStrip($("#Web .rows"));
+  prepareStrip($("#Lab .rows"));
 }
 appStrip.id = "app-strip";
 appStrip.setAttribute("role", "group");
@@ -346,6 +351,7 @@ function rnd() {
 const layers = [...document.querySelectorAll("#home canvas, #stage canvas, footer canvas")].map((el) =>
   el.getContext("2d"),
 );
+const batch = !reduced.matches && typeof createParticleBatch === "function" ? createParticleBatch() : null;
 let glyph,
   w,
   h,
@@ -490,6 +496,7 @@ function build() {
   H = stage.clientHeight;
   gameProgress = undefined;
   for (const chapter of chapters) chapter.height = chapter.ctx.canvas.clientHeight;
+  for (const chapter of chapters) chapter.stage.style.setProperty("--wash-width", Math.ceil(w/2));
   for (const ctx of [...layers, ...chapters.map(s => s.ctx)]) {
     // 모든 장면에서 논리 좌표와 입자 수는 유지하고 내부 픽셀 수만 제한합니다.
     const area = Math.max(1, w * ctx.canvas.clientHeight);
@@ -547,6 +554,7 @@ function build() {
     const shade = e > 0.91 ? "#091c5a" : f > 0.64 ? "#6299ff" : "#074aff";
     return [a,b,c,d,e,f,sign,shade];
   });
+  batch?.resize(pts.length);
   const targets = Array.from(pts, (_, i) => glyph[i % glyph.length]);
   for (let i = targets.length - 1; i >= 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
@@ -611,6 +619,7 @@ function finale(t, box) {
   const k = reduced.matches ? 1 : smooth(innerHeight * .86, 0, box.top);
   const phase = t * .00027 * 1.2;
   const mobile = w <= 600 && height > w;
+  const batched = batch?.begin(ctx, w, height);
   ctx.clearRect(0, 0, w, height);
   if (lastEnter !== k) footer.style.setProperty("--enter",lastEnter=k);
   if (!k && !contactBursts.length) return;
@@ -623,16 +632,26 @@ function finale(t, box) {
   for (let j=0; j<32; j++) {
     const offset = j/31, angle = phase*2+offset*3;
     const sin = .096*Math.sin(angle), cos = .096*Math.cos(angle);
-    ctx.beginPath();
+    const stroke = j<6 ? "#bf77ff" : tint;
+    const alpha = (.11+.14*Math.sin(offset*Math.PI))*k;
+    if (!batched) ctx.beginPath();
     for (const p of ring) {
       const r = (p.base+p.sin3*cos+p.cos3*sin+.17*(offset-.5))*k;
-      ctx.lineTo(p.x*rx*r, p.y*ry*r);
+      if (batched) {
+        p.px = w/2 + p.x*rx*r;
+        p.py = height/2 + p.y*ry*r;
+      } else ctx.lineTo(p.x*rx*r, p.y*ry*r);
+    }
+    if (batched) {
+      batch.orbit(ring, stroke, alpha);
+      continue;
     }
     ctx.closePath();
-    ctx.strokeStyle = j<6 ? "#bf77ff" : tint;
-    ctx.globalAlpha = (.11+.14*Math.sin(offset*Math.PI))*k;
+    ctx.strokeStyle = stroke;
+    ctx.globalAlpha = alpha;
     ctx.stroke();
   }
+  if (batched) batch.flush(true);
   ctx.restore();
   const hover = pointer?.section === footer;
   const bottom = innerHeight - box.top + 8;
@@ -656,9 +675,14 @@ function finale(t, box) {
     }
     if (x < -8 || x > w+8 || y < -8 || y > bottom) continue;
     const light = .5+.5*Math.sin(a*113+phase*9);
-    if (color !== star.color) ctx.fillStyle = color = star.color;
-    ctx.globalAlpha = (.32+.68*light)*smooth(.48,.84,r)*k;
+    const alpha = (.32+.68*light)*smooth(.48,.84,r)*k;
     const size = star.radius*(mobile?.74:1);
+    if (batched && !star.bright) {
+      batch.push(x, y, size < 1 ? size*.886 : size, star.color, alpha, size < 1);
+      continue;
+    }
+    if (color !== star.color) ctx.fillStyle = color = star.color;
+    ctx.globalAlpha = alpha;
     if (star.bright) sparkle(ctx,x,y,2+light*5);
     else if (size < 1) {
       const half = size*.886;
@@ -669,6 +693,7 @@ function finale(t, box) {
       ctx.fill();
     }
   }
+  if (batched) batch.flush();
   drawBursts(ctx, t, contactBursts);
 }
 function drawBursts(ctx, t, bursts) {
@@ -692,6 +717,7 @@ function wave(ctx, height, t, p, portal, opening = null, visibleHeight = height)
   ctx.clearRect(0, 0, w, height);
   const phase = t * 0.00038;
   const sky = ctx === layers[0];
+  const batched = sky && batch?.begin(ctx, w, height);
   const hovering = pointer?.section === ctx.canvas.parentElement && p < 0.19;
   const bounds = hovering ? ctx.canvas.getBoundingClientRect() : null;
   const mouseX = hovering ? pointer.x - bounds.left : 0;
@@ -807,8 +833,13 @@ function wave(ctx, height, t, p, portal, opening = null, visibleHeight = height)
     }
     if (opacity < 0.02 && flash < 0.02) continue;
     if (x < -16 || x > w+16 || y < top || y > visibleHeight+16) continue;
-    ctx.fillStyle = useLetterColor || flash > 0.02 ? color :
+    const tint = useLetterColor || flash > 0.02 ? color :
       portal && p > 0.5 && e > 0.5 ? "#ffa644" : shade;
+    if (batched && flash <= .02) {
+      batch.push(x, y, radius, tint, opacity);
+      continue;
+    }
+    ctx.fillStyle = tint;
     ctx.globalAlpha = opacity;
     if (flash > 0.02) {
       ctx.globalAlpha = Math.max(opacity, flash);
@@ -820,6 +851,7 @@ function wave(ctx, height, t, p, portal, opening = null, visibleHeight = height)
       ctx.fill();
     }
   }
+  if (batched) batch.flush();
   ctx.globalAlpha = 1;
 }
 const room = desk.querySelector(".room");

@@ -77,14 +77,29 @@
       button.type = "button";
       button.setAttribute("aria-label", video.title + " 재생");
       button.style.setProperty("--order", index);
-      button.innerHTML = `<img loading="lazy" decoding="async" src="media/${video.cover}.webp" alt="${video.title}">
-        <span>${ico("play", 20)}</span>`;
+      button.innerHTML = `<div class="show-cover">
+        <img loading="lazy" decoding="async" src="media/${video.cover}.webp" alt="${video.title}">
+        <span>${ico("play", 20)}</span>
+      </div>`;
       button.onclick = () => play(channel, video);
       strip.append(button);
     });
     document.querySelector("#shows").append(show);
   }
   drawIcons(section);
+  // 표지 세 장의 디코딩을 Media 진입 프레임과 분리합니다.
+  if (!navigator.connection?.saveData) {
+    const prepare = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      prepare.disconnect();
+      for (const img of section.querySelectorAll(".show-cover img")) {
+        img.loading = "eager";
+        await img.decode().catch(() => {});
+        await new Promise(requestAnimationFrame);
+      }
+    }, {rootMargin: "250% 0px"});
+    prepare.observe(section);
+  }
   const mark = section.querySelector(".media-play");
   for (let x = 0; x < 9; x++) {
     for (let y = x; y <= 16 - x; y += 2) {
