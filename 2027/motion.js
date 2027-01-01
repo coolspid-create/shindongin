@@ -50,7 +50,7 @@ const chapters = ["Apps", "Web"].map((name, index) => {
   const state = {
     scene, stage: scene.querySelector(".scene"),
     title: scene.querySelector("strong"), panes: scene.querySelectorAll(".spread > div"),
-    ctx: scene.querySelector("canvas").getContext("2d", {willReadFrequently: name === "Apps"}),
+    ctx: scene.querySelector("canvas").getContext("2d", {willReadFrequently: true}),
     x: 0, y: 0, tx: 0, ty: 0,
   };
   scene.onpointermove = e => {
@@ -62,13 +62,18 @@ const chapters = ["Apps", "Web"].map((name, index) => {
   return state;
 });
 // 회전 중에 둥근 테두리와 흐린 그림자를 매번 합성하지 않도록 크기별로 한 번 그립니다.
-function cacheCover(pane) {
+async function cacheCover(pane) {
+  const image = pane.querySelector("img");
+  try {
+    await image.decode();
+  } catch {
+    return;
+  }
   const web = pane.closest(".web") !== null;
   const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: !web });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx?.roundRect) return;
   canvas.setAttribute("aria-hidden", "true");
-  const image = pane.querySelector("img");
   pane.prepend(canvas);
   const resize = () => {
     const width = pane.offsetWidth, height = pane.offsetHeight;
@@ -115,29 +120,43 @@ function cacheCover(pane) {
     ctx.drawImage(image, 2, 2, width-4, height-4);
     pane.classList.add("cached-frame");
   };
-  image.decode().then(() => {
-    // 첫 관찰 때도 콜백이 실행되므로 디코딩 직후 별도로 그리지 않습니다.
-    new ResizeObserver(resize).observe(pane);
-  }).catch(() => canvas.remove());
+  // 첫 관찰 때도 콜백이 실행되므로 디코딩 직후 별도로 그리지 않습니다.
+  new ResizeObserver(resize).observe(pane);
 }
 if (!reduced.matches) {
-  chapters[0].panes.forEach(cacheCover);
-  const web = chapters[1];
-  const prepareWeb = new IntersectionObserver(([entry], observer) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    // 큰 이미지를 같은 프레임에 세 장 모두 합성하지 않습니다.
-    const pending = Array.from(web.panes);
-    function paintNext() {
-      cacheCover(pending.shift());
-      if (pending.length) requestAnimationFrame(paintNext);
-    }
-    requestAnimationFrame(paintNext);
-  }, {rootMargin: "0px 0px 160px"});
-  prepareWeb.observe(web.scene);
+  // 표지 합성이 스크롤 진입과 겹치지 않도록 한 장씩 준비합니다.
+  const pending = chapters.flatMap(chapter => [...chapter.panes]);
+  async function prepareNext() {
+    await cacheCover(pending.shift());
+    if (pending.length) requestAnimationFrame(prepareNext);
+  }
+  requestAnimationFrame(prepareNext);
 }
 const appStrip = $("#Apps .rows");
 const appSlides = [...appStrip.children];
+// 태블릿에서 목록 진입 직전에 표지가 한꺼번에 합성되지 않도록 분산합니다.
+const tablet = matchMedia("(min-width: 741px) and (max-width: 1440px) and (min-height: 700px) and (max-height: 1440px) and (min-resolution: 2dppx)");
+function prepareStrip(strip) {
+  const slides = [...strip.children];
+  let next;
+  new IntersectionObserver(([entry]) => {
+    cancelAnimationFrame(next);
+    if (!entry.isIntersecting || !tablet.matches) {
+      slides.forEach(row => row.style.removeProperty("will-change"));
+      return;
+    }
+    let i = 0;
+    function prepareSlide() {
+      slides[i++].style.willChange = "transform, opacity";
+      if (i < slides.length) next = requestAnimationFrame(prepareSlide);
+    }
+    if (slides.length) next = requestAnimationFrame(prepareSlide);
+  }, {rootMargin: "100% 0px"}).observe(strip);
+}
+if (!reduced.matches) {
+  prepareStrip(appStrip);
+  prepareStrip($("#Web .rows"));
+}
 appStrip.id = "app-strip";
 appStrip.setAttribute("role", "group");
 appStrip.setAttribute("aria-label", "앱 목록");
@@ -204,18 +223,45 @@ function prepareRoute(row) {
     hint.href = url;
   }
   document.head.append(hint);
-  candidate = {hint, href:url};
+  candidate = {hint, href:url, row};
 }
-for (const type of ["pointerover","focusin","pointerdown"]) {
+const visibleRows = new Set();
+let prepareTimer, scrolling = false;
+function prepareVisible() {
+  scrolling = false;
+  if (!visibleRows.size || visibleRows.has(candidate?.row)) return;
+  prepareRoute(visibleRows.values().next().value);
+}
+function deferRoute() {
+  clearTimeout(prepareTimer);
+  prepareTimer = setTimeout(prepareVisible, 150);
+}
+// 스크롤로 스쳐 가는 작품의 상세 페이지는 실행하지 않습니다.
+for (const target of [document, appStrip]) {
+  const supportsEnd = "onscrollend" in target;
+  target.addEventListener("scroll", () => {
+    scrolling = true;
+    if (!supportsEnd) deferRoute();
+    else clearTimeout(prepareTimer);
+  }, {passive:true});
+  if (supportsEnd) target.addEventListener("scrollend", deferRoute);
+}
+document.addEventListener("pointerover", e => {
+  if (!scrolling) prepareRoute(e.target.closest("a.row"));
+});
+for (const type of ["focusin","pointerdown"]) {
   document.addEventListener(type, e => prepareRoute(e.target.closest("a.row")));
 }
 const candidates = new IntersectionObserver(entries => {
-  const visible = entries.find(e => e.intersectionRatio >= .35);
-  if (visible) prepareRoute(visible.target);
-  else if (entries.some(e => !e.isIntersecting && e.target.href === candidate?.href)) {
-    candidate.hint.remove();
-    candidate = null;
+  for (const entry of entries) {
+    if (entry.intersectionRatio >= .35) visibleRows.add(entry.target);
+    else visibleRows.delete(entry.target);
+    if (!entry.isIntersecting && entry.target === candidate?.row) {
+      candidate.hint.remove();
+      candidate = null;
+    }
   }
+  if (!scrolling) deferRoute();
 }, {threshold:[0,.35]});
 for (const row of document.querySelectorAll(".rows .row")) candidates.observe(row);
 
@@ -330,7 +376,7 @@ function revealChapters(vh, t) {
     const { x, y } = state;
     const progress = smooth(vh * .72, 0, box.top);
     const travel = smooth(0, box.height - vh, -box.top);
-    const stacked = small && vh > w;
+    const stacked = w <= 1024 && vh > w;
     const exit = smooth(vh, 0, box.bottom);
     // 목록이 올라오면 인트로 하단부터 같은 바탕색으로 이어 줍니다.
     const wash = smooth(.8, 1, box.bottom / vh);
@@ -338,7 +384,7 @@ function revealChapters(vh, t) {
       state.wash = wash;
       state.stage.style.setProperty("--wash", wash * 100 + "%");
     }
-    const height = ctx.canvas.clientHeight;
+    const height = state.height;
     ctx.save();
     ctx.clearRect(0, 0, w, height);
     ctx.translate(w*(.5+x*.09),height*(.57+y*.08));
@@ -443,20 +489,29 @@ function build() {
   h = home.clientHeight;
   H = stage.clientHeight;
   gameProgress = undefined;
+  for (const chapter of chapters) chapter.height = chapter.ctx.canvas.clientHeight;
   for (const ctx of [...layers, ...chapters.map(s => s.ctx)]) {
     // 모든 장면에서 논리 좌표와 입자 수는 유지하고 내부 픽셀 수만 제한합니다.
     const area = Math.max(1, w * ctx.canvas.clientHeight);
     const budget = ctx === chapters[0].ctx ? 900000 : 2000000;
-    const scale = Math.min(devicePixelRatio, area > 1500000 ? 1 : 1.6, Math.sqrt(budget / area));
+    const limit = tablet.matches && ctx !== layers[0] ? 1.2 : 1.6;
+    const scale = Math.min(devicePixelRatio, area > 1500000 ? 1 : limit, Math.sqrt(budget / area));
     ctx.canvas.width = w * scale;
     ctx.canvas.height = ctx.canvas.clientHeight * scale;
     ctx.scale(scale, scale);
   }
   step = small ? 14 : 23;
   const mask = document.createElement("canvas");
-  mask.width = w;
-  mask.height = h;
-  const ink = mask.getContext("2d");
+  const title = $("h1");
+  const fontSize = parseFloat(getComputedStyle(title).fontSize);
+  const center = intro.offsetTop + title.offsetTop + title.offsetHeight / 2 - 10;
+  const interval = Math.max(2, Math.round(fontSize / 36));
+  // 전체 뷰포트 대신 글자 주변만 읽되 기존 입자 격자의 원점을 보존합니다.
+  const left = Math.max(0, Math.floor(((w-title.offsetWidth)/2 - interval)/interval)*interval);
+  const top = Math.max(0, Math.floor((center-fontSize)/interval)*interval);
+  mask.width = w - 2*left;
+  mask.height = Math.min(h-top, Math.ceil(center+fontSize-top));
+  const ink = mask.getContext("2d", {willReadFrequently: true});
   tiles = [];
   for (let y = 0; y < H; y += step)
     for (let x = 0; x < w; x += step) {
@@ -464,31 +519,26 @@ function build() {
         dy = y / H - (small ? 0.64 : 0.5);
       tiles.push([x, y, Math.hypot(dx, dy) * 0.91 + rnd() * 0.085]);
     }
-  const title = $("h1");
-  const fontSize = parseFloat(getComputedStyle(title).fontSize);
   ink.font = "720 " + fontSize + "px G";
   ink.textAlign = "center";
   const metrics = ink.measureText("ShinDI");
-  const center =
-    intro.offsetTop + title.offsetTop + title.offsetHeight / 2 - 10;
   const baseline =
     center +
     (metrics.fontBoundingBoxAscent === undefined
       ? metrics.actualBoundingBoxAscent
       : metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) /
       2;
-  ink.fillText("ShinDI", w / 2, baseline);
+  ink.fillText("ShinDI", w / 2 - left, baseline - top);
   const di = title.querySelector(".di");
   const split = w / 2 - title.offsetWidth / 2 + di.offsetLeft;
   const inkColor = getComputedStyle(title).color;
   const blue = getComputedStyle(di).color;
-  const pixels = ink.getImageData(0, 0, w, h).data;
+  const pixels = ink.getImageData(0, 0, mask.width, mask.height).data;
   glyph = [];
-  const interval = Math.max(2, Math.round(fontSize / 36));
-  for (let y = 0; y < h; y += interval)
-    for (let x = 0; x < w; x += interval)
-      if (pixels[(w * y + x) * 4 + 3] > 100)
-        glyph.push([x, y, x < split ? inkColor : blue]);
+  for (let y = 0; y < mask.height; y += interval)
+    for (let x = 0; x < mask.width; x += interval)
+      if (pixels[(mask.width * y + x) * 4 + 3] > 100)
+        glyph.push([x + left, y + top, x + left < split ? inkColor : blue]);
   if (!glyph.length) glyph.push([w / 2, h / 2, inkColor]);
   // 은하수의 위치와 색은 고정하고 글자에 모일 때의 좌표만 섞습니다.
   pts = Array.from({ length: small ? 2400 : 6250 }, (_, i) => {
@@ -562,6 +612,8 @@ function finale(t, box) {
   const phase = t * .00027 * 1.2;
   const mobile = w <= 600 && height > w;
   ctx.clearRect(0, 0, w, height);
+  if (lastEnter !== k) footer.style.setProperty("--enter",lastEnter=k);
+  if (!k && !contactBursts.length) return;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   ctx.translate(w/2,height/2);
@@ -583,14 +635,16 @@ function finale(t, box) {
   }
   ctx.restore();
   const hover = pointer?.section === footer;
+  const bottom = innerHeight - box.top + 8;
   let color;
   for (const star of stars) {
     const {a,b,e} = star;
     const angle = a*tau + phase*(.3+.09*b);
     const r = star.base + .095*Math.sin(angle*3+phase+b*1.7);
     const scale = k + (1-k)*(.1 + b*.6);
-    let x = w/2 + Math.cos(angle)*r*w*(mobile?.64:.54)*scale + (1-k)*(b-.5)*w;
     let y = height/2 + Math.sin(angle)*r*height*.48*scale + (1-k)*(e-.5)*height;
+    if (!hover && (y < -8 || y > bottom)) continue;
+    let x = w/2 + Math.cos(angle)*r*w*(mobile?.64:.54)*scale + (1-k)*(b-.5)*w;
     if (hover) {
       const dx=x-pointer.x+box.left, dy=y-pointer.y+box.top;
       const dist2 = dx*dx+dy*dy;
@@ -600,7 +654,7 @@ function finale(t, box) {
         y+=dy*push;
       }
     }
-    if (x < -8 || x > w+8 || y < -8 || y > height+8) continue;
+    if (x < -8 || x > w+8 || y < -8 || y > bottom) continue;
     const light = .5+.5*Math.sin(a*113+phase*9);
     if (color !== star.color) ctx.fillStyle = color = star.color;
     ctx.globalAlpha = (.32+.68*light)*smooth(.48,.84,r)*k;
@@ -616,7 +670,6 @@ function finale(t, box) {
     }
   }
   drawBursts(ctx, t, contactBursts);
-  if (lastEnter !== k) footer.style.setProperty("--enter",lastEnter=k);
 }
 function drawBursts(ctx, t, bursts) {
   while (bursts.length && t-bursts[0].start>1250) bursts.shift();
@@ -635,7 +688,7 @@ function drawBursts(ctx, t, bursts) {
   }
   ctx.globalAlpha=1;
 }
-function wave(ctx, height, t, p, portal, opening = null) {
+function wave(ctx, height, t, p, portal, opening = null, visibleHeight = height) {
   ctx.clearRect(0, 0, w, height);
   const phase = t * 0.00038;
   const sky = ctx === layers[0];
@@ -753,9 +806,9 @@ function wave(ctx, height, t, p, portal, opening = null) {
       }
     }
     if (opacity < 0.02 && flash < 0.02) continue;
-    if (x < -16 || x > w+16 || y < top || y > height+16) continue;
-    ctx.fillStyle = portal && p > 0.5 && e > 0.5 ? "#ffa644" : shade;
-    if (useLetterColor || flash > 0.02) ctx.fillStyle = color;
+    if (x < -16 || x > w+16 || y < top || y > visibleHeight+16) continue;
+    ctx.fillStyle = useLetterColor || flash > 0.02 ? color :
+      portal && p > 0.5 && e > 0.5 ? "#ffa644" : shade;
     ctx.globalAlpha = opacity;
     if (flash > 0.02) {
       ctx.globalAlpha = Math.max(opacity, flash);
@@ -770,15 +823,17 @@ function wave(ctx, height, t, p, portal, opening = null) {
   ctx.globalAlpha = 1;
 }
 const room = desk.querySelector(".room");
+const monitor = room.querySelector(".monitor");
 const webBackground = getComputedStyle($("#Web")).backgroundColor;
 // 작업실이 보이기 전에 이미지와 합성 레이어를 준비합니다.
 const prepareRoom = new IntersectionObserver(([entry]) => {
   room.classList.toggle("nearby", entry.isIntersecting);
-  if (entry.isIntersecting)
-    room.querySelectorAll("img").forEach(img => img.decode().catch(() => {}));
+  if (!entry.isIntersecting) return;
+  room.querySelectorAll("img").forEach(img => img.decode().catch(() => {}));
+  if (!reduced.matches && !navigator.connection?.saveData && monitor.preload === "none")
+    monitor.preload = "auto";
 }, {rootMargin:"100% 0px"});
 prepareRoom.observe(cross);
-const monitor = room.querySelector(".monitor");
 function syncMonitor() {
   if (document.hidden || $("#screen").open || !room.classList.contains("playing")) {
     monitor.pause();
@@ -797,10 +852,10 @@ if (!reduced.matches) {
 }
 const deskLines = desk.querySelectorAll(".topline,.bottomline");
 let gameProgress;
-function transition(t, p) {
+function transition(t, p, visibleHeight) {
   const ctx = layers[1];
   if (gameProgress === p && p >= .66 && p <= .82) return;
-  wave(ctx, H, t, p, true);
+  wave(ctx, H, t, p, true, null, visibleHeight);
   const phase = smooth(0.01, 0.9, p);
   if (phase < 1) {
     ctx.globalCompositeOperation = "destination-over";
@@ -838,6 +893,11 @@ function transition(t, p) {
 function draw(t) {
   if (document.getElementById("screen").open) {
     frameId = 0;
+    return;
+  }
+  // 고주사율에서도 프레임이 밀리지 않도록 캔버스 갱신 간격을 확보합니다.
+  if (t - lastDraw < 9) {
+    frameId = requestAnimationFrame(draw);
     return;
   }
   const y = window.scrollY,
@@ -881,7 +941,7 @@ function draw(t) {
     intro.style.opacity =
       Math.max(reveal, smooth(0.01, 0.27, u)) * (1 - smooth(0.12, 0.64, u));
   }
-  if (gameVisible) transition(t, p);
+  if (gameVisible) transition(t, p, Math.min(H, vh - box.top));
   lastDraw = t;
   if (dirty) {
     intro.style.transform =
