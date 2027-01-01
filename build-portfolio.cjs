@@ -27,6 +27,7 @@ for (const group of groups) {
 <link rel="preload" href="/media/geist.woff2" as="font" crossorigin>
 <link rel="preload" href="/media/kr.woff2" as="font" crossorigin>
 <link rel="preload" href="/project.js" as="script">
+<link rel="preload" href="/media/mono.woff2" as="font" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>

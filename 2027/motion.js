@@ -176,33 +176,38 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") menu(false);
 });
 
-const hints = new Map();
+// 한 번에 한 작품만 준비합니다. 데이터 절약 모드에서는 탐색 전 요청하지 않습니다.
+let candidate;
 function prepareRoute(row) {
-  if (!row || navigator.connection?.saveData || hints.has(row.href)) return;
-  const project = projects[row.dataset.id];
-  const poster = new Image();
-  poster.src = "media/" + (project.clip ? project.clip+"-still.jpg" : project.image);
-  poster.decode().catch(() => {});
-  const hint = document.createElement("link");
-  hint.rel = "prefetch";
-  hint.as = "document";
-  hint.href = row.href;
-  document.head.append(hint);
-  hints.set(row.href, {hint, poster});
-  if (hints.size > 2) {
-    const first = hints.keys().next().value;
-    hints.get(first).hint.remove();
-    hints.delete(first);
+  if (!row || navigator.connection?.saveData || candidate?.href === row.href) return;
+  const url = row.href;
+  candidate?.hint.remove();
+  let hint;
+  if (HTMLScriptElement.supports?.("speculationrules")) {
+    hint = document.createElement("script");
+    hint.type = "speculationrules";
+    hint.textContent = JSON.stringify({prerender:[{source:"list",urls:[url],eagerness:"immediate"}]});
+  } else {
+    hint = document.createElement("link");
+    hint.rel = "prefetch";
+    hint.as = "document";
+    hint.href = url;
   }
+  document.head.append(hint);
+  candidate = {hint, href:url};
 }
 for (const type of ["pointerover","focusin","pointerdown"]) {
   document.addEventListener(type, e => prepareRoute(e.target.closest("a.row")));
 }
 const candidates = new IntersectionObserver(entries => {
-  const visible = entries.filter(e => e.isIntersecting);
-  if (visible.length) prepareRoute(visible[0].target);
-}, {threshold:.35});
-for (const row of document.querySelectorAll(".rows .row:first-child")) candidates.observe(row);
+  const visible = entries.find(e => e.intersectionRatio >= .35);
+  if (visible) prepareRoute(visible.target);
+  else if (entries.some(e => !e.isIntersecting && e.target.href === candidate?.href)) {
+    candidate.hint.remove();
+    candidate = null;
+  }
+}, {threshold:[0,.35]});
+for (const row of document.querySelectorAll(".rows .row")) candidates.observe(row);
 
 document.addEventListener("click", e => {
   if (!e.target.closest("#menu")) menu(false);
@@ -252,7 +257,7 @@ const home = $("#home"),
   intro = $(".intro"),
   rail = $("#Rail");
 let openingStart = null;
-const releaseAt = 3050;
+const releaseAt = 2750;
 const openingDuration = releaseAt + 3000;
 let replayPending = false;
 if (!reduced.matches) {
@@ -749,6 +754,7 @@ function wave(ctx, height, t, p, portal, opening = null) {
   ctx.globalAlpha = 1;
 }
 const room = desk.querySelector(".room");
+const webBackground = getComputedStyle($("#Web")).backgroundColor;
 // 작업실이 보이기 전에 이미지와 합성 레이어를 준비합니다.
 const prepareRoom = new IntersectionObserver(([entry]) => {
   room.classList.toggle("nearby", entry.isIntersecting);
@@ -756,6 +762,23 @@ const prepareRoom = new IntersectionObserver(([entry]) => {
     room.querySelectorAll("img").forEach(img => img.decode().catch(() => {}));
 }, {rootMargin:"100% 0px"});
 prepareRoom.observe(cross);
+const monitor = room.querySelector(".monitor");
+function syncMonitor() {
+  if (document.hidden || $("#screen").open || !room.classList.contains("playing")) {
+    monitor.pause();
+    return;
+  }
+  monitor.play().catch(() => {
+    // 자동 재생이 제한되면 다음 사용자 입력에서 다시 시도합니다.
+    if (monitor.error || !room.classList.contains("playing")) return;
+    document.addEventListener("pointerdown", syncMonitor, { once: true });
+  });
+}
+if (!reduced.matches) {
+  document.addEventListener("visibilitychange", syncMonitor);
+  window.addEventListener("pageshow", syncMonitor);
+  $("#screen").addEventListener("toggle", syncMonitor);
+}
 const deskLines = desk.querySelectorAll(".topline,.bottomline");
 let gameProgress;
 function transition(t, p) {
@@ -765,7 +788,7 @@ function transition(t, p) {
   const phase = smooth(0.01, 0.9, p);
   if (phase < 1) {
     ctx.globalCompositeOperation = "destination-over";
-    ctx.fillStyle = "#fafbfe";
+    ctx.fillStyle = webBackground;
     if (phase === 0) ctx.fillRect(0, 0, w, H);
     else
       for (const [x, y, v] of tiles) {
@@ -797,6 +820,10 @@ function transition(t, p) {
   }
 }
 function draw(t) {
+  if (document.getElementById("screen").open) {
+    frameId = 0;
+    return;
+  }
   const y = window.scrollY,
     vh = innerHeight,
     box = cross.getBoundingClientRect();
@@ -821,8 +848,10 @@ function draw(t) {
   const chapterVisible = revealChapters(vh, t);
   const inIntro = y < h;
   const gameVisible = box.top < vh && box.bottom > 0;
-  if (gameVisible !== room.classList.contains("playing"))
+  if (gameVisible !== room.classList.contains("playing")) {
     room.classList.toggle("playing", gameVisible);
+    syncMonitor();
+  }
   const gameMoving = gameVisible && (p < .66 || p > .82);
   const active = end.top < vh || inIntro || chapterVisible || gameMoving;
   if (end.top < vh) finale(t, end);

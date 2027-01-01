@@ -27,24 +27,6 @@ const detail = $("#detail");
 const video = $("video");
 const apps = page.dataset.type === "Apps";
 drawIcons();
-// 기존 14px 모서리와 32px 그림자를 작은 타일에 한 번 그립니다.
-function phoneShadow() {
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = 512;
-  const ctx = tile.getContext("2d", {willReadFrequently:true});
-  if (!ctx?.roundRect) return;
-  ctx.scale(2,2);
-  ctx.roundRect(64,64,128,128,14);
-  ctx.shadowColor = "#09296430";
-  ctx.shadowBlur = 64;
-  ctx.shadowOffsetY = 24;
-  ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.fill();
-  page.style.setProperty("--phone-shadow", "url("+tile.toDataURL()+")");
-}
-  closing = false;
 function expand(direction, start) {
   if (reduced.matches) return;
   const frame = $("article .frame");
@@ -171,23 +153,33 @@ function playDetail(video, signal, opening) {
     clearTimeout(playTimer);
   }, {once:true});
 }
+// 미리 열린 문서는 사용자가 선택한 후에만 진입 효과와 영상을 시작합니다.
+function activate() {
+  let entry = history.state?.entry;
+  try {
+    const pending = JSON.parse(sessionStorage.getItem("portfolio-entry"));
+    sessionStorage.removeItem("portfolio-entry");
+    if (pending?.path === location.pathname && Date.now()-pending.time < 30000) {
+      entry = pending;
+      history.replaceState({entry},"");
+    }
+  } catch {}
+  const start = entry?.box || {left:0,top:0,width:innerWidth,height:innerHeight};
+  const transition = expand(entry?.direction || 0, start);
+  if (apps) appDust($(".exhibit"));
+  if (video) playDetail(video, new AbortController().signal, transition);
+}
+if (document.prerendering) {
+  document.addEventListener("prerenderingchange", activate, {once:true});
+} else activate();
 // 이전·다음은 기록을 교체해 닫기 한 번으로 목록에 돌아갑니다.
-let entry = history.state?.entry;
-try {
-  const pending = JSON.parse(sessionStorage.getItem("portfolio-entry"));
-  sessionStorage.removeItem("portfolio-entry");
-  if (pending?.path === location.pathname && Date.now()-pending.time < 30000) {
-    entry = pending;
-    history.replaceState({entry},"");
-  }
-} catch {}
 function follow(e) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   const link = e.currentTarget;
   try {
     sessionStorage.setItem("portfolio-entry",JSON.stringify({
-      path:link.pathname, time:Date.now(), from:entry?.from,
+      path:link.pathname, time:Date.now(), from:history.state?.entry?.from,
       direction:link.id === "more" ? 1 : -1
     }));
   } catch {}
@@ -195,7 +187,7 @@ function follow(e) {
 }
 $("#previous").onclick = $("#more").onclick = follow;
 $("#close").onclick = e => {
-  if (entry?.from && history.length > 1 && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+  if (history.state?.entry?.from && history.length > 1 && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
     e.preventDefault();
     history.back();
   }
@@ -203,7 +195,3 @@ $("#close").onclick = e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !document.fullscreenElement) $("#close").click();
 });
-const start = entry?.box || {left:0,top:0,width:innerWidth,height:innerHeight};
-const transition = expand(entry?.direction || 0, start);
-if (apps) appDust($(".exhibit"));
-if (video) playDetail(video, new AbortController().signal, transition);
