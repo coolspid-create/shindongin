@@ -61,11 +61,12 @@
     show.innerHTML = `
       <div class="show-info">
         <h3>${channel.name}</h3>
+        <span class="show-handle">@${channel.handle}</span>
         <p>${channel.about}</p>
         <div class="show-links">
           ${channel.platforms.map(([name, href]) => `
             <a href="${href}" target="_blank" rel="noopener">
-              ${name} <span>@${channel.handle}</span> ${ico("arrow-up-right", 18)}
+              ${name} ${ico("arrow-up-right", 18)}
             </a>`).join("")}
         </div>
       </div>

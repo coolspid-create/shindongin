@@ -18,7 +18,10 @@ function row(i, archived = false) {
 groups.forEach(({ id, title, ids, archive }) => {
   const section = $("#" + id);
   section.innerHTML = `
-    <h2>${title} <sup>${ids.length}</sup></h2>
+    <div class="index-heading">
+      <h2>${title}</h2>
+      <span class="count">${String(ids.length).padStart(2, "0")}</span>
+    </div>
     <div class="rows">${ids.map(i => row(i)).join("")}</div>
     <details class="archive">
       <summary>Archive <sup>${archive.length}</sup>${ico("chevron-down", 20)}</summary>
@@ -137,16 +140,20 @@ const appSlides = [...appStrip.children];
 appStrip.id = "app-strip";
 appStrip.setAttribute("role", "group");
 appStrip.setAttribute("aria-label", "앱 목록");
-appStrip.insertAdjacentHTML("beforebegin", `
+$("#Apps .index-heading").insertAdjacentHTML("beforeend", `
   <div class="app-nav">
     <button type="button" aria-label="이전 앱" title="이전 앱" aria-controls="app-strip">${ico("arrow-left")}</button>
+    <span aria-live="polite"></span>
     <button type="button" aria-label="다음 앱" title="다음 앱" aria-controls="app-strip">${ico("arrow-right")}</button>
   </div>`);
 const [prevApp, nextApp] = document.querySelectorAll(".app-nav button");
+const appPosition = $(".app-nav span");
 function updateApps() {
   const middle = appStrip.scrollLeft + appStrip.clientWidth / 2;
   const distance = el => Math.abs(el.offsetLeft + el.offsetWidth / 2 - middle);
   const current = appSlides.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+  if (current.classList.contains("current")) return;
+  appPosition.textContent = (appSlides.indexOf(current) + 1) + " / " + appSlides.length;
   prevApp.disabled = !current.previousElementSibling;
   nextApp.disabled = !current.nextElementSibling;
   appSlides.forEach(el => el.classList.toggle("current", el === current));
@@ -170,6 +177,8 @@ drawIcons();
 function menu(open) {
   $("header").classList.toggle("open", open);
   $("#menu").setAttribute("aria-expanded", String(open));
+  $("#menu").title = open ? "메뉴 닫기" : "메뉴";
+  $("#menu").setAttribute("aria-label", $("#menu").title);
 }
 $("#menu").onclick = () => menu(!$("header").classList.contains("open"));
 document.addEventListener("keydown", (e) => {
