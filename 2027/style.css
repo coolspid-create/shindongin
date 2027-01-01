@@ -416,14 +416,35 @@ main {
   padding-top: 36px;
   padding-bottom: 88px;
 }
+#Work {
+  --app-paper: #eef2ff;
+  --web-paper: #f1faf6;
+}
 #Apps {
-  --ink: #fff;
-  --line: #ffffff66;
-  --accent: #d4efff;
+  --ink: #111b36;
+  --line: #bdcbf3;
+  --accent: #164dff;
+  --edge: #15225012;
+  background: var(--app-paper);
+  color: var(--ink);
 }
 #Web {
-  --line: #0e302b40;
+  --ink: #102d29;
+  --line: #beddd2;
   --accent: #006757;
+  --edge: #0e44361a;
+  background: var(--web-paper);
+  color: var(--ink);
+}
+#Work .index-heading h2, #Work .rows .meta svg {
+  color: var(--accent);
+}
+#Work .rows .frame {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--edge), 0 10px 24px -12px #0c183538;
+}
+#Work .rows .meta {
+  padding-top: 18px;
 }
 .index .rows .meta {
   padding-top: 14px;
@@ -467,10 +488,18 @@ main {
 #Apps .rows {
   grid-template-columns: 39fr 39fr 32fr;
 }
+@media (min-width: 741px) {
+  #Apps {
+    --preview-height: clamp(350px, 100svh - 216px, 860px);
+  }
+  #Apps > * {
+    max-width: calc(var(--preview-height) * 1.587 + 9%);
+    margin-inline: auto;
+  }
+}
 @media (min-width: 741px), (orientation: landscape) {
   /* 세 화면의 비율을 보존하면서 작품명까지 보일 높이를 남깁니다. */
   #Apps .rows {
-    --preview-height: clamp(350px, 100svh - 216px, 860px);
     grid-template-columns: repeat(2, minmax(0, min(32%, var(--preview-height) * 9 / 16)))
       minmax(0, min(26.26%, var(--preview-height) * 6 / 13));
     justify-content: space-between;
@@ -900,8 +929,10 @@ input, textarea, [contenteditable] {
   .index-heading {margin-bottom:14px}
   .index-heading h2 {font-size:36px}
   #Lab h2 {font-size:26px}
-  #Apps .rows {
+  #Apps {
     --preview-height: max(206px, 100svh - 124px);
+  }
+  #Apps .rows {
     justify-content: space-evenly;
     gap: 0;
   }
@@ -1395,7 +1426,8 @@ article p {
     font-size: 45px;
   }
 }
-.chapter.apps, #Apps {
+.chapter.apps {
+  --paper: var(--app-paper);
   background: #164dff;
   color: white;
 }
@@ -1415,7 +1447,8 @@ article p {
 .web .scene strong {
   text-shadow: 0 5px 0 #9ad7c2;
 }
-.chapter.web, #Web {
+.chapter.web {
+  --paper: var(--web-paper);
   background: #e0f8ed;
   color: #0e302b;
 }
@@ -1428,6 +1461,14 @@ article p {
   isolation: isolate;
 }
 .scene:hover { color: inherit; }
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 28%, var(--paper) 98%);
+  transform: translateY(var(--wash, 100%));
+}
 .scene .topline {
   position: absolute;
   inset: 5% var(--pad) auto;

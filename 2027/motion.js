@@ -48,7 +48,8 @@ const chapters = ["Apps", "Web"].map((name, index) => {
     </a>`;
   target.before(scene);
   const state = {
-    scene, title: scene.querySelector("strong"), panes: scene.querySelectorAll(".spread > div"),
+    scene, stage: scene.querySelector(".scene"),
+    title: scene.querySelector("strong"), panes: scene.querySelectorAll(".spread > div"),
     ctx: scene.querySelector("canvas").getContext("2d", {willReadFrequently: name === "Apps"}),
     x: 0, y: 0, tx: 0, ty: 0,
   };
@@ -331,6 +332,12 @@ function revealChapters(vh, t) {
     const travel = smooth(0, box.height - vh, -box.top);
     const stacked = small && vh > w;
     const exit = smooth(vh, 0, box.bottom);
+    // 목록이 올라오면 인트로 하단부터 같은 바탕색으로 이어 줍니다.
+    const wash = smooth(.8, 1, box.bottom / vh);
+    if (state.wash !== wash) {
+      state.wash = wash;
+      state.stage.style.setProperty("--wash", wash * 100 + "%");
+    }
     const height = ctx.canvas.clientHeight;
     ctx.save();
     ctx.clearRect(0, 0, w, height);
